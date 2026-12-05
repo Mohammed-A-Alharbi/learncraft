@@ -1,0 +1,1 @@
+const lcArabic = <String, String>{};

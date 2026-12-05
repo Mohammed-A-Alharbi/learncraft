@@ -1,0 +1,89 @@
+name: learncraft
+description: "LearnCraft: a learning studio whose notebooks live in a folder you choose."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+  provider: ^6.1.5+1
+  shared_preferences: ^2.5.6
+  intl: ^0.20.3
+  uuid: ^4.6.0
+  path_provider: ^2.1.6
+  path: ^1.9.1
+  file_picker: ^13.4.1
+  url_launcher: ^6.3.3
+  record: ^7.2.0
+  audioplayers: ^6.8.1
+  pdf: ^3.13.1
+  archive: ^4.7.1
+  flutter_math_fork: ^0.7.4
+  pdfrx: ^3.0.0
+  highlight: ^0.7.0
+  crypto: ^3.0.8
+  desktop_drop: ^0.8.0
+  pasteboard: ^0.6.2
+  ffi: ^2.2.0
+  webview_windows: ^0.4.0
+  web: ^1.1.0
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+
+# App icons for every platform: dart run flutter_launcher_icons
+flutter_launcher_icons:
+  image_path: assets/brand/app_icon.png
+  android: launcher_icon
+  adaptive_icon_background: "#241329"
+  adaptive_icon_foreground: assets/brand/app_icon_foreground.png
+  ios: true
+  image_path_ios: assets/brand/app_icon_ios.png
+  remove_alpha_ios: true
+  web:
+    generate: true
+    image_path: assets/brand/app_icon.png
+    background_color: "#FBFAF7"
+    theme_color: "#241329"
+  windows:
+    generate: true
+    image_path: assets/brand/app_icon.png
+    icon_size: 256
+  macos:
+    generate: true
+    image_path: assets/brand/app_icon.png
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/brand/logo_256.png
+    - assets/brand/mark.png
+    - assets/fonts/
+    - assets/icons/space_icons.json
+  fonts:
+    # Space icons (Lucide, ISC): drawn as text, see lib/ui/icons/space_icons.dart.
+    - family: Lucide
+      fonts:
+        - asset: assets/fonts/Lucide.ttf
+    - family: LearnCraftIcons
+      fonts:
+        - asset: assets/fonts/LearnCraftIcons.ttf
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono.ttf
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope.ttf
+    - family: Lora
+      fonts:
+        - asset: assets/fonts/Lora.ttf

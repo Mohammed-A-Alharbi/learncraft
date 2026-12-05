@@ -1,0 +1,227 @@
+# Concepts
+
+Every part of LearnCraft, what it is for, and where it lives on disk and in the code. Terms in **bold** are defined in this page.
+
+- [Your data](#your-data): vault, space, module, page, block, file
+- [Linking and finding](#linking-and-finding): links, backlinks, tags, search, graph
+- [Learning tools](#learning-tools): confidence, open questions, sources, highlights, progress
+- [Plugins](#plugins): what a plugin is, plugin blocks, built-in plugins, JSON plugins
+- [Moving data](#moving-data): packages, backups, inbox, imports
+- [AI helpers](#ai-helpers): AI mate, AI Companion
+- [The interface](#the-interface): sidebar, top bar, views, themes, context menus
+- [Components](#components): the building blocks of the interface
+- [Paused features](#paused-features)
+
+## Your data
+
+### Vault
+
+A folder that holds everything you write: one JSON file per item, plus attached files. It is the only place LearnCraft stores your work. You can have several vaults (say, *University* and *Languages*) and switch between them from **Settings → Your vault → Switch vault** or with `Ctrl+\`.
+
+When you create a vault you name it and choose where it goes: type a folder path or press **Browse…** (desktop and Android; LearnCraft remembers the last place). A vault is recognised by its `learncraft.json` marker file. Opening an empty folder turns it into a vault; opening a folder that already has the marker opens it. Put a vault in any sync tool to have it on several computers. The layout is in [VAULT.md](VAULT.md).
+
+Code: `lib/vault/` (`VaultManager`, `VaultFs` and its folder, browser and memory implementations).
+
+### Space
+
+What you are learning: a course, a certificate, a learning path or a curiosity. A space has a name, an optional provider (for example *Coursera*), a status (*planned*, *active*, *paused*, *done*, *archived*), an optional target date, a colour tone, an icon, a theme of its own, and the plugins it uses. The library groups spaces by status.
+
+The **icon** comes from a library of about 2,000 line icons (Lucide). Pick it in *Edit space* or from the space's menu (*Change icon…*): type a word such as *math*, *curve* or *music*, or tap a topic. It shows in the sidebar, the space header and lists; without one, the space shows its kind's icon. The library is built by `tool/icons/build_space_icons.py` and lives in `assets/icons/space_icons.json` with the font `assets/fonts/Lucide.ttf`.
+
+In code a space is a **track** (`LcTrack`, `lc_models.dart`). File: `spaces/<id>.json`.
+
+### Module
+
+A chapter of a space (*Week 1 · Linear regression*). Modules order the pages of a space and can be marked done; the space's progress bar counts done modules. Drag pages between modules, or out of them into *Other pages*.
+
+`LcModule`. File: `modules/<id>.json`.
+
+### Page
+
+A note. A page has a title (unique in the vault, so `[[links]]` find it), a language (left-to-right or right-to-left), tags, a **confidence** rating, and content made of **blocks**. Its metadata and its content are stored apart so lists stay fast:
+
+- `pages/<id>.json`: title, space, module, tags, confidence, word count, dates.
+- `content/<id>.json`: the blocks.
+
+`LcPage`, `LcPageDoc`.
+
+### Block
+
+One piece of a page: a paragraph, a heading, a list item, a quote, a callout (*note*, *definition*, *example*, *warning*, *question*), code, a LaTeX formula, a table, a divider, an image, a file, a PDF, or a **plugin block**. Blocks can be indented under each other and folded.
+
+Type `/` in a page for every block type, or use Markdown shortcuts (`# `, `- `, `1. `, `> `, ```` ``` ````, `$$`). `LcBlock`, `LcBlockType`; editor in `lc_editor.dart`.
+
+### File
+
+An image, PDF, recording or attachment. Files are stored once by content in `files/<sha256>.<ext>`, so the same picture used on ten pages takes the space of one. Files no page uses any more are removed.
+
+## Linking and finding
+
+### Link and backlink
+
+`[[Page title]]` links to a page; if it does not exist yet, clicking the link creates it. Every page shows, beside it, the pages that link to it (**Linked here**). Renaming a page rewrites every link to it.
+
+### Tag
+
+`#word` anywhere in a page tags it; tags can also be added by hand under the title. The **Tags** view lists pages by tag.
+
+### Search
+
+`Ctrl+K` (or the search button) finds spaces and pages by title, and pages by their text, with a snippet. Pressing Enter on a result opens it and highlights the words on the page.
+
+### Graph
+
+A map of pages and their links. Drag to move around, scroll or pinch to zoom, click a page to open it. A space has its own graph.
+
+## Learning tools
+
+### Confidence
+
+How well you know a page: *weak*, *so-so* or *confident*. Set it under the page title or from the page's context menu. The library counts weak and confident pages, and **Progress** shows them per space.
+
+### Open question
+
+Something you do not understand yet. Ask it from a page or a space; answer it later, optionally with a page that explains it. Open questions show on the home screen and in **Open questions**.
+
+`LcQuestion`, file `questions/<id>.json`.
+
+### Source
+
+What you learn from: a link, a video, an article, a book or a file (PDF, slides, image…). A source belongs to a space and has a **type**, a **title**, an optional **description** (what it is, which chapters matter), a **link** and an attached **file**: a link and a file can go together. An attached file is copied into the vault, so it travels with it.
+
+Add one with **+ Source** in the space; the title is suggested from the link or the file name. On desktop, drop files onto the Sources section to add each as a source, or onto *Attach a file* in the editor. Clicking a source opens its file (a PDF opens inside LearnCraft, where you can highlight and annotate it; other files open in their app) or else its link. Right-click or long-press for *Open the link*, *Copy the link*, *Edit* and *Delete*. Replacing or removing a file deletes the old copy from the vault once nothing uses it.
+
+`LcSource`, file `sources/<id>.json`; annotations in `annotations/`.
+
+### Highlight
+
+A marked passage in a page or a PDF, with an optional note. Highlights can be quoted into a notes page.
+
+### Progress
+
+Pages written, modules done, confidence per space, and time spent studying (`study/`).
+
+## Plugins
+
+### Plugin
+
+A switchable extra that adds new kinds of blocks to the `/` menu, or a new tab beside pages. Plugins are switched on for the whole app on the **Plugins** page, then added to the spaces that need them (*space → Plugins*). Switching a plugin off hides it from the `/` menu; blocks already written with it stay.
+
+### Plugin block
+
+A block that belongs to a plugin. It stores its plugin's id and its values in the page like any other block, so saving, search, export and backup need nothing special. If its plugin is gone, the block shows its text.
+
+### Built-in plugins
+
+| Plugin | What it adds |
+|---|---|
+| Claim, evidence, reasoning | A three-part block for arguing from evidence. |
+| Feynman | Explain a topic in plain words, to find what you do not understand. |
+| Plot | Functions of *x* and points, drawn as a graph. |
+| HTML | A small HTML, CSS and JavaScript program, shown live in the page (Windows) or opened in the browser. |
+| Spelling | A `word :: meaning` list with a practice mode. |
+| Voice note | A recording, kept as a file in the vault. |
+| AI mate | A chat about the page, beside it (see [AI helpers](#ai-helpers)). |
+
+### JSON plugin
+
+A plugin you describe in JSON, with no code: a name, an icon and one or more block forms made of fields (text, long text, number, choice, toggle, date, link, code, math, rating). Create one on the **Plugins** page, import it from a file, or share it inside a space package. Format: [PLUGINS.md](PLUGINS.md).
+
+## Moving data
+
+### Package
+
+A zip (or folder) holding one space or a whole library, with its pages, files and plugins. **Export** makes one; **Import a space** reads one. Importing never overwrites: everything gets a new id, and clashing titles get a number.
+
+### Backup
+
+A package of the whole vault, written as `LearnCraft-backup-<date>.zip`. On desktop, LearnCraft can write one automatically to a folder you choose. Because a vault is just a folder, copying the folder is a backup too.
+
+### Inbox
+
+`.learncraft/inbox/` in the vault. Packages dropped there (by the AI Companion, or by you) show up under **AI Companion → Ready for you**, to add as a new space or into an existing one.
+
+### Imports
+
+LearnCraft can import its own packages (exported spaces) and backups (`.zip`).
+
+## AI helpers
+
+Both are optional and run a [Claude Code](https://docs.claude.com/en/docs/claude-code) install on your Windows computer; LearnCraft itself calls no AI service and holds no keys. Details and the safety limits they run under: [AI.md](AI.md).
+
+### AI mate
+
+A chat about the page you are on, in a tab beside it. Its conversations are saved in the vault under `.learncraft/companion/mate/`.
+
+### AI Companion
+
+Describe a topic (level, language, number of modules and pages, sources to use). The companion builds a package of pages and delivers it to the **inbox** for you to review. AI-written pages stay marked ✦ until you approve each one.
+
+## The interface
+
+### Sidebar
+
+The vault's places (Library, Open questions, Graph, Progress, Plugins, AI Companion, Settings), then your spaces with their modules and pages as a tree, and pages you pinned. Drag pages onto a module, a space, another page (to sit above it) or *Loose pages*; drag a space onto a status (Planned, Active, Paused, Done, Archived; they appear while you drag), a status group or another space. On touch, long press to lift. Drag its edge to resize it; collapse it with `«`. On phones it becomes a row of tabs.
+
+### Top bar
+
+Back (or **Switch vault** on the home screen), the current space, search, text size, the page's language, the theme, focus mode, and new page.
+
+### Views
+
+| View | Shows |
+|---|---|
+| Library | Your spaces by status, open questions, recent pages |
+| Space | The space's modules, pages, sources and questions |
+| Page | The editor, with connections and questions beside it |
+| Open questions | Every question, open and answered |
+| Graph | Pages and links |
+| Progress | Confidence, modules done, study time |
+| Plugins | Every plugin, on or off, and your own |
+| AI Companion | Requests, running builds and the inbox |
+| Settings & backup | Vault, language, text, themes, imports, backups |
+
+### Theme
+
+The look of the app or of one space. *Same as app* follows the system's light or dark mode; the others are fixed: Paper, Linen, Sunrise, Tide, Studio, Sky, Sage and Fern (light), and Graphite, Midnight and Ember (dark). A space can have its own theme, so a dark space can sit in a light app. See [DESIGN.md](DESIGN.md#themes).
+
+### Context menu
+
+The menu of an item: a space, a page, a module, a table cell. Every device opens it its usual way:
+
+| Device | Opens the menu |
+|---|---|
+| Mouse or trackpad | Right-click; the menu opens at the pointer |
+| Touch screen | Long press; the menu slides up as a sheet with large rows |
+| Keyboard | Focus the item (Tab), then the menu key or `Shift+F10` |
+
+## Components
+
+The interface is built from a small set of components in `lib/ui/design/`. Use them instead of styling widgets by hand, so every screen looks and behaves the same.
+
+| Component | What it is | Use it for |
+|---|---|---|
+| `Palette` | The colours of the current theme: `ink`, `bg`, `surface`, `mute`, `line`, `field`, an accent, and meaning colours (red for errors and deletes, green for success, amber for warnings). Read it with `context.palette`. | Every colour on screen |
+| `K` | Spacing, corner radii, motion timings, breakpoints | Every size and duration |
+| `LcIcons` | LearnCraft's own icon set, as an icon font (`Icon(LcIcons.search)`) | Icons; fall back to Material icons only when there is no match |
+| `HScroll` | Sideways scrolling for content wider than its column, with a scrollbar you can grab; Shift + wheel, a trackpad or a finger scroll it too | Tables, code, maths, plugin output |
+| `Pressable` | Makes anything clickable: hover tint, pressed tint, pointer cursor, focus ring, Enter and Space to activate, right-click and long press for its menu | Any custom tappable surface |
+| `Soft` | A card: `surface` colour, hairline border, small radius | Grouping content |
+| `SoftPill` | A small chip, outlined when off and filled with ink when on | Filters, choices, short actions |
+| `RoundIcon` | A ghost icon button that tints on hover | Toolbar and header actions |
+| `GradientChip` | An icon on a faint tint of a colour | The icon of a space, a session, a status |
+| `PrimaryButton` | The one main action of a sheet or screen | Save, Create, Import |
+| `SectionLabel` | A muted heading over a list | Section titles |
+| `EmptyState` | An icon and one line saying what goes here | Empty lists |
+| `ContextMenuRegion` | Gives a widget a context menu on mouse, touch and keyboard | Any item with actions |
+| `showContextMenu` | Shows a menu at the pointer, or as a sheet on touch | Building a context menu |
+| `showSoftSheet` / `lcSheet` | A sheet that slides up (phones) or a dialog (wide screens) | Editors and pickers |
+| `confirmSoft` / `lcConfirm` | Asks before something that cannot be undone | Deletes |
+| `Dewdrop` / `lcSay` | A short message that appears and fades | "Saved", "Link copied", errors |
+
+## Paused features
+
+Some features exist in the code but are switched off in `lib/features/learncraft/lc_features.dart`, so turning one back on restores it with its data:
+
+- **Flashcards and spaced repetition**: cards made from pages, reviews scheduled with FSRS, image occlusion.
+- **Study schedule**: lectures and study sessions with reminders.

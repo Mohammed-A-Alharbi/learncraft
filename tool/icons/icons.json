@@ -1,0 +1,347 @@
+[
+  {
+    "name": "home",
+    "group": "Navigation",
+    "asset": "assets/icons/home.svg"
+  },
+  {
+    "name": "dashboard",
+    "group": "Navigation",
+    "asset": "assets/icons/dashboard.svg"
+  },
+  {
+    "name": "search",
+    "group": "Navigation",
+    "asset": "assets/icons/search.svg"
+  },
+  {
+    "name": "menu",
+    "group": "Navigation",
+    "asset": "assets/icons/menu.svg"
+  },
+  {
+    "name": "more",
+    "group": "Navigation",
+    "asset": "assets/icons/more.svg"
+  },
+  {
+    "name": "back",
+    "group": "Navigation",
+    "asset": "assets/icons/back.svg"
+  },
+  {
+    "name": "forward",
+    "group": "Navigation",
+    "asset": "assets/icons/forward.svg"
+  },
+  {
+    "name": "chevron_down",
+    "group": "Navigation",
+    "asset": "assets/icons/chevron_down.svg"
+  },
+  {
+    "name": "chevron_up",
+    "group": "Navigation",
+    "asset": "assets/icons/chevron_up.svg"
+  },
+  {
+    "name": "close",
+    "group": "Navigation",
+    "asset": "assets/icons/close.svg"
+  },
+  {
+    "name": "profile",
+    "group": "Navigation",
+    "asset": "assets/icons/profile.svg"
+  },
+  {
+    "name": "settings",
+    "group": "Navigation",
+    "asset": "assets/icons/settings.svg"
+  },
+  {
+    "name": "library",
+    "group": "Learning",
+    "asset": "assets/icons/library.svg"
+  },
+  {
+    "name": "track",
+    "group": "Learning",
+    "asset": "assets/icons/track.svg"
+  },
+  {
+    "name": "course",
+    "group": "Learning",
+    "asset": "assets/icons/course.svg"
+  },
+  {
+    "name": "certificate",
+    "group": "Learning",
+    "asset": "assets/icons/certificate.svg"
+  },
+  {
+    "name": "module",
+    "group": "Learning",
+    "asset": "assets/icons/module.svg"
+  },
+  {
+    "name": "book",
+    "group": "Learning",
+    "asset": "assets/icons/book.svg"
+  },
+  {
+    "name": "notes",
+    "group": "Learning",
+    "asset": "assets/icons/notes.svg"
+  },
+  {
+    "name": "flashcards",
+    "group": "Learning",
+    "asset": "assets/icons/flashcards.svg"
+  },
+  {
+    "name": "review_due",
+    "group": "Learning",
+    "asset": "assets/icons/review_due.svg"
+  },
+  {
+    "name": "quiz",
+    "group": "Learning",
+    "asset": "assets/icons/quiz.svg"
+  },
+  {
+    "name": "progress",
+    "group": "Learning",
+    "asset": "assets/icons/progress.svg"
+  },
+  {
+    "name": "goal",
+    "group": "Learning",
+    "asset": "assets/icons/goal.svg"
+  },
+  {
+    "name": "timer",
+    "group": "Learning",
+    "asset": "assets/icons/timer.svg"
+  },
+  {
+    "name": "bookmark",
+    "group": "Learning",
+    "asset": "assets/icons/bookmark.svg"
+  },
+  {
+    "name": "streak",
+    "group": "Learning",
+    "asset": "assets/icons/streak.svg"
+  },
+  {
+    "name": "create",
+    "group": "Create and organize",
+    "asset": "assets/icons/create.svg"
+  },
+  {
+    "name": "add",
+    "group": "Create and organize",
+    "asset": "assets/icons/add.svg"
+  },
+  {
+    "name": "remove",
+    "group": "Create and organize",
+    "asset": "assets/icons/remove.svg"
+  },
+  {
+    "name": "edit",
+    "group": "Create and organize",
+    "asset": "assets/icons/edit.svg"
+  },
+  {
+    "name": "delete",
+    "group": "Create and organize",
+    "asset": "assets/icons/delete.svg"
+  },
+  {
+    "name": "duplicate",
+    "group": "Create and organize",
+    "asset": "assets/icons/duplicate.svg"
+  },
+  {
+    "name": "folder",
+    "group": "Create and organize",
+    "asset": "assets/icons/folder.svg"
+  },
+  {
+    "name": "tag",
+    "group": "Create and organize",
+    "asset": "assets/icons/tag.svg"
+  },
+  {
+    "name": "pin",
+    "group": "Create and organize",
+    "asset": "assets/icons/pin.svg"
+  },
+  {
+    "name": "archive",
+    "group": "Create and organize",
+    "asset": "assets/icons/archive.svg"
+  },
+  {
+    "name": "filter",
+    "group": "Create and organize",
+    "asset": "assets/icons/filter.svg"
+  },
+  {
+    "name": "sort",
+    "group": "Create and organize",
+    "asset": "assets/icons/sort.svg"
+  },
+  {
+    "name": "undo",
+    "group": "Create and organize",
+    "asset": "assets/icons/undo.svg"
+  },
+  {
+    "name": "redo",
+    "group": "Create and organize",
+    "asset": "assets/icons/redo.svg"
+  },
+  {
+    "name": "checklist",
+    "group": "Create and organize",
+    "asset": "assets/icons/checklist.svg"
+  },
+  {
+    "name": "file",
+    "group": "Sources and media",
+    "asset": "assets/icons/file.svg"
+  },
+  {
+    "name": "pdf",
+    "group": "Sources and media",
+    "asset": "assets/icons/pdf.svg"
+  },
+  {
+    "name": "image",
+    "group": "Sources and media",
+    "asset": "assets/icons/image.svg"
+  },
+  {
+    "name": "video",
+    "group": "Sources and media",
+    "asset": "assets/icons/video.svg"
+  },
+  {
+    "name": "audio",
+    "group": "Sources and media",
+    "asset": "assets/icons/audio.svg"
+  },
+  {
+    "name": "microphone",
+    "group": "Sources and media",
+    "asset": "assets/icons/microphone.svg"
+  },
+  {
+    "name": "code",
+    "group": "Sources and media",
+    "asset": "assets/icons/code.svg"
+  },
+  {
+    "name": "equation",
+    "group": "Sources and media",
+    "asset": "assets/icons/equation.svg"
+  },
+  {
+    "name": "attachment",
+    "group": "Sources and media",
+    "asset": "assets/icons/attachment.svg"
+  },
+  {
+    "name": "link",
+    "group": "Sources and media",
+    "asset": "assets/icons/link.svg"
+  },
+  {
+    "name": "external_link",
+    "group": "Sources and media",
+    "asset": "assets/icons/external_link.svg"
+  },
+  {
+    "name": "graph",
+    "group": "Sources and media",
+    "asset": "assets/icons/graph.svg"
+  },
+  {
+    "name": "download",
+    "group": "Sources and media",
+    "asset": "assets/icons/download.svg"
+  },
+  {
+    "name": "upload",
+    "group": "Sources and media",
+    "asset": "assets/icons/upload.svg"
+  },
+  {
+    "name": "share",
+    "group": "Sources and media",
+    "asset": "assets/icons/share.svg"
+  },
+  {
+    "name": "notification",
+    "group": "Notifications and status",
+    "asset": "assets/icons/notification.svg"
+  },
+  {
+    "name": "notification_unread",
+    "group": "Notifications and status",
+    "asset": "assets/icons/notification_unread.svg"
+  },
+  {
+    "name": "notification_muted",
+    "group": "Notifications and status",
+    "asset": "assets/icons/notification_muted.svg"
+  },
+  {
+    "name": "notification_active",
+    "group": "Notifications and status",
+    "asset": "assets/icons/notification_active.svg"
+  },
+  {
+    "name": "success",
+    "group": "Notifications and status",
+    "asset": "assets/icons/success.svg"
+  },
+  {
+    "name": "info",
+    "group": "Notifications and status",
+    "asset": "assets/icons/info.svg"
+  },
+  {
+    "name": "warning",
+    "group": "Notifications and status",
+    "asset": "assets/icons/warning.svg"
+  },
+  {
+    "name": "error",
+    "group": "Notifications and status",
+    "asset": "assets/icons/error.svg"
+  },
+  {
+    "name": "sync",
+    "group": "Notifications and status",
+    "asset": "assets/icons/sync.svg"
+  },
+  {
+    "name": "offline",
+    "group": "Notifications and status",
+    "asset": "assets/icons/offline.svg"
+  },
+  {
+    "name": "cloud",
+    "group": "Notifications and status",
+    "asset": "assets/icons/cloud.svg"
+  },
+  {
+    "name": "lock",
+    "group": "Notifications and status",
+    "asset": "assets/icons/lock.svg"
+  }
+]
