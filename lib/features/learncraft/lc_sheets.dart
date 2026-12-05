@@ -256,7 +256,8 @@ class _TrackEditorState extends State<_TrackEditor> {
   late String _lang = widget.track?.lang ?? (LcText.read(context).ar ? 'ar' : 'en');
   late String _theme = widget.track?.theme ?? '';
   late DateTime? _target = widget.track?.target;
-  late int _tone = widget.track?.tone ?? 1;
+  // No colour choice in the editor; a space keeps the tone it has (new: 1).
+  late final int _tone = widget.track?.tone ?? 1;
   late List<String> _plugins = widget.track?.plugins ?? const [];
   late String _icon = widget.track?.icon ?? '';
   late List<String> _tags = widget.track?.tags ?? const [];
@@ -429,12 +430,6 @@ class _TrackEditorState extends State<_TrackEditor> {
         const SizedBox(height: K.s14),
         SectionLabel(t('Space theme')),
         LcThemePicker(value: _theme, includeDefault: true, onPick: (v) => setState(() => _theme = v)),
-        const SizedBox(height: K.s14),
-        SectionLabel(t('Colour')),
-        Wrap(
-          spacing: K.s12,
-          children: [for (var i = 0; i < 5; i++) SelectCircle(selected: _tone == i, tooltip: Palette.shadeNames[i], gradient: p.gradients[i], size: 40, onTap: () => setState(() => _tone = i))],
-        ),
       ],
     );
   }

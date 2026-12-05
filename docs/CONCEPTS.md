@@ -24,7 +24,7 @@ Code: `lib/vault/` (`VaultManager`, `VaultFs` and its folder, browser and memory
 
 ### Space
 
-What you are learning: a course, a certificate, a learning path or a curiosity. A space has a name, an optional provider (for example *Coursera*), a status (*planned*, *active*, *paused*, *done*, *archived*), an optional target date, a colour tone, an icon, a theme of its own, and the plugins it uses. The library groups spaces by status.
+What you are learning: a course, a certificate, a learning path or a curiosity. A space has a name, an optional provider (for example *Coursera*), a status (*planned*, *active*, *paused*, *done*, *archived*), an optional target date, tags, an icon, a theme of its own, and the plugins it uses. The library groups spaces by status.
 
 The **icon** comes from a library of about 2,000 line icons (Lucide). Pick it in *Edit space* or from the space's menu (*Change icon…*): type a word such as *math*, *curve* or *music*, or tap a topic. It shows in the sidebar, the space header and lists; without one, the space shows its kind's icon. The library is built by `tool/icons/build_space_icons.py` and lives in `assets/icons/space_icons.json` with the font `assets/fonts/Lucide.ttf`.
 
