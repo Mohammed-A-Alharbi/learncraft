@@ -52,7 +52,7 @@ flutter pub get
 flutter run -d windows   # or macos, linux, chrome, an Android device, an iPad
 ```
 
-You need Flutter 3.47 or newer (Dart 3.13). Platform setup, release builds and signing are in [docs/SETUP.md](docs/SETUP.md).
+You need Flutter 3.47 (Dart 3.13); CI uses 3.47.8. Flutter 3.50 deprecates `material.dart`, so its analyzer reports warnings until the app moves to `material_ui`. Platform setup, release builds and signing are in [docs/SETUP.md](docs/SETUP.md).
 
 ## How your data is stored
 

@@ -17,6 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: 3.47.8 # keep in step with local development; bump together
           channel: stable
           cache: true
       - run: flutter pub get
@@ -56,6 +57,7 @@ jobs:
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: 3.47.8 # keep in step with local development; bump together
           channel: stable
           cache: true
       - run: flutter pub get
