@@ -12,6 +12,7 @@ import '../calendar/calendar_fields.dart' show SoftPill;
 import 'lc_controller.dart';
 import 'lc_markup.dart';
 import 'lc_models.dart';
+import 'lc_page_view.dart' show LcTagEditor;
 import 'lc_plugins_view.dart' show LcSpacePlugins;
 import 'lc_space_icon.dart';
 import 'lc_store.dart';
@@ -258,6 +259,7 @@ class _TrackEditorState extends State<_TrackEditor> {
   late int _tone = widget.track?.tone ?? 1;
   late List<String> _plugins = widget.track?.plugins ?? const [];
   late String _icon = widget.track?.icon ?? '';
+  late List<String> _tags = widget.track?.tags ?? const [];
   bool _busy = false;
 
   @override
@@ -291,6 +293,7 @@ class _TrackEditorState extends State<_TrackEditor> {
             theme: _theme,
             plugins: _plugins,
             icon: _icon,
+            tags: _tags,
             created: lc.now,
             order: lc.workspace.lcTracks.length,
           )
@@ -307,6 +310,7 @@ class _TrackEditorState extends State<_TrackEditor> {
             theme: _theme,
             plugins: _plugins,
             icon: _icon,
+            tags: _tags,
           );
     final ok = await lcRun(context, () => lc.saveTrack(track));
     if (!mounted) return;
@@ -347,6 +351,16 @@ class _TrackEditorState extends State<_TrackEditor> {
             ),
             if (_icon.isNotEmpty) ...[const SizedBox(width: K.s6), TextButton(onPressed: () => setState(() => _icon = ''), child: Text(t('Remove')))],
           ],
+        ),
+        const SizedBox(height: K.s14),
+        SectionLabel(t('Tags')),
+        LcTagEditor(
+          key: const ValueKey('space-tags'),
+          tags: _tags,
+          suggestions: lcTagSuggestions(context),
+          openHint: t('Spaces tagged {t}'),
+          onOpen: (_) {},
+          onChanged: (v) => setState(() => _tags = lcCleanTags(v)),
         ),
         const SizedBox(height: K.s14),
         SectionLabel(t('Kind')),
@@ -1088,3 +1102,120 @@ IconData lcConfidenceIcon(int level) => switch (level) {
   3 => Icons.sentiment_satisfied_alt_outlined,
   _ => Icons.radio_button_unchecked_rounded,
 };
+
+/// Tags to suggest for a space: those on spaces first, then the app's.
+List<String> lcTagSuggestions(BuildContext context) {
+  final w = context.read<WorkspaceController>();
+  return lcCleanTags([...w.lcSpaceTags, ...w.tags]);
+}
+
+/// Edits one space's tags; each change saves at once.
+Future<void> lcEditSpaceTags(BuildContext context, LcTrack track) => lcSheet<void>(context, (_) => _SpaceTags(id: track.id));
+
+class _SpaceTags extends StatelessWidget {
+  const _SpaceTags({required this.id});
+  final String id;
+  @override
+  Widget build(BuildContext context) {
+    final t = LcText.of(context);
+    final track = context.watch<WorkspaceController>().lcTrack(id);
+    if (track == null) return const SizedBox.shrink();
+    return LcSheetFrame(
+      title: t('Tags of {n}', {'n': track.name}),
+      icon: LcIcons.tag,
+      enterSaves: false,
+      children: [
+        LcTagEditor(
+          tags: track.tags,
+          suggestions: lcTagSuggestions(context),
+          openHint: t('Spaces tagged {t}'),
+          onOpen: (_) {},
+          onChanged: (v) => lcRun(context, () => context.read<LcController>().saveTrack(track.copyWith(tags: lcCleanTags(v)))),
+        ),
+        const SizedBox(height: K.s12),
+        Text(t('Tags group spaces in the sidebar, below the status groups.'), style: TextStyle(color: context.palette.mute, fontSize: 12.5)),
+      ],
+    );
+  }
+}
+
+/// Picks which spaces carry [tag]; null [tag] asks for a new tag's name first.
+Future<void> lcChooseTagSpaces(BuildContext context, {String? tag}) => lcSheet<void>(context, (_) => _TagSpaces(tag: tag));
+
+class _TagSpaces extends StatefulWidget {
+  const _TagSpaces({this.tag});
+  final String? tag;
+  @override
+  State<_TagSpaces> createState() => _TagSpacesState();
+}
+
+class _TagSpacesState extends State<_TagSpaces> {
+  late final _name = TextEditingController(text: widget.tag ?? '');
+  late final Set<String> _on = {
+    for (final t in context.read<WorkspaceController>().lcTracks)
+      if (widget.tag != null && t.hasTag(widget.tag!)) t.id,
+  };
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final t = LcText.read(context);
+    final name = lcCleanTags([_name.text]).firstOrNull;
+    if (name == null) {
+      lcSay(context, t('Give the tag a name.'), error: true);
+      return;
+    }
+    final lc = context.read<LcController>();
+    setState(() => _busy = true);
+    final ok = await lcRun(context, () async {
+      if (widget.tag != null && widget.tag != name) await lc.renameSpaceTag(widget.tag!, name);
+      await lc.setTagSpaces(name, _on);
+    });
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (ok) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = LcText.of(context);
+    final p = context.palette;
+    final tracks = [...context.watch<WorkspaceController>().lcTracks]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return LcSheetFrame(
+      title: widget.tag == null ? t('New tag') : '#${widget.tag}',
+      icon: LcIcons.tag,
+      action: PrimaryButton(icon: Icons.check_rounded, tooltip: t('Save'), label: t('Save'), busy: _busy, onTap: _save),
+      children: [
+        TextField(
+          controller: _name,
+          autofocus: widget.tag == null,
+          decoration: lcInput(t('Tag'), icon: LcIcons.tag, hint: t('e.g. Work, Languages, Exams')),
+        ),
+        const SizedBox(height: K.s14),
+        SectionLabel(t('Spaces with this tag')),
+        if (tracks.isEmpty) Text(t('No spaces yet.'), style: TextStyle(color: p.mute)),
+        for (final tr in tracks)
+          CheckboxListTile(
+            key: ValueKey('tag-space-${tr.id}'),
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: _on.contains(tr.id),
+            onChanged: (v) => setState(() => v == true ? _on.add(tr.id) : _on.remove(tr.id)),
+            title: Row(
+              children: [
+                LcSpaceMark(track: tr),
+                const SizedBox(width: K.s6),
+                Expanded(child: Text(tr.name, overflow: TextOverflow.ellipsis)),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}

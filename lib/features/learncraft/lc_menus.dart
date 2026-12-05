@@ -28,6 +28,7 @@ Future<void> lcSpaceMenu(BuildContext context, LcTrack track, Offset? at, {requi
       if (edit) ...[
         LcMenuItem('edit', t('Edit space…'), icon: LcIcons.edit),
         LcMenuItem('icon', t('Change icon…'), icon: LcIcons.search),
+        LcMenuItem('tags', track.tags.isEmpty ? t('Add tags…') : t('Tags…'), icon: LcIcons.tag),
         LcMenuItem('page', t('New page here'), icon: LcIcons.add),
         const LcMenuItem.divider(),
         LcMenuItem('up', t('Move up'), icon: LcIcons.chevronUp),
@@ -50,6 +51,8 @@ Future<void> lcSpaceMenu(BuildContext context, LcTrack track, Offset? at, {requi
     case 'icon':
       final picked = await lcPickSpaceIcon(context, current: track.icon, tone: track.tone);
       if (picked != null && context.mounted) await lcRun(context, () => lc.saveTrack(track.copyWith(icon: picked)));
+    case 'tags':
+      await lcEditSpaceTags(context, track);
     case 'page':
       if (await lcRun(context, () => lc.createPage(title: lcFreeTitle(context, t('Untitled')), track: track.id))) onOpen();
     case 'up' || 'down' || 'heading' || 'line':

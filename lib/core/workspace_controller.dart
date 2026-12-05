@@ -177,6 +177,11 @@ class WorkspaceController extends ChangeNotifier with WidgetsBindingObserver {
         if (r.payload['kind'] == 'tag' && r.payload['name'] is String) r.payload['name'] as String,
       ..._entries.expand((e) => e.tags),
       for (final r in rows)
+        if (r.payload['kind'] == 'lctrack')
+          if (r.payload['data'] case {'tags': final List tags})
+            for (final t in tags)
+              if (t is String && t.trim().isNotEmpty) t.trim(),
+      for (final r in rows)
         if (r.payload['kind'] == 'lcpage')
           if ((r.payload['data'] as Map?)?['tags'] case final List tags)
             for (final t in tags)

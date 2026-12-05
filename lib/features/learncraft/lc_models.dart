@@ -90,7 +90,11 @@ class LcTrack {
     this.theme = '',
     this.plugins = const [],
     this.icon = '',
+    this.tags = const [],
   });
+
+  /// Tags grouping this space in the sidebar ("Work", "Languages").
+  final List<String> tags;
 
   /// Icon name from the space icon library (ui/icons/space_icons.dart);
   /// '' shows the kind's icon.
@@ -126,6 +130,7 @@ class LcTrack {
     String? theme,
     List<String>? plugins,
     String? icon,
+    List<String>? tags,
   }) => LcTrack(
     id: id,
     name: name ?? this.name,
@@ -142,6 +147,7 @@ class LcTrack {
     theme: theme ?? this.theme,
     plugins: plugins ?? this.plugins,
     icon: icon ?? this.icon,
+    tags: tags ?? this.tags,
   );
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -149,6 +155,7 @@ class LcTrack {
     if (icon.isNotEmpty) 'icon': icon,
     if (theme.isNotEmpty) 'theme': theme,
     if (plugins.isNotEmpty) 'plugins': plugins,
+    if (tags.isNotEmpty) 'tags': tags,
     'type': type.name,
     'status': status.name,
     if (provider.isNotEmpty) 'provider': provider,
@@ -176,7 +183,19 @@ class LcTrack {
     theme: j['theme'] as String? ?? '',
     plugins: _strings(j['plugins']),
     icon: j['icon'] is String ? j['icon'] as String : '',
+    tags: lcCleanTags(_strings(j['tags'])),
   );
+
+  bool hasTag(String tag) => tags.any((x) => x.toLowerCase() == tag.toLowerCase());
+}
+
+/// Trimmed, non-empty, without a leading '#', each once (case ignored).
+List<String> lcCleanTags(Iterable<String> tags) {
+  final seen = <String>{};
+  return [
+    for (final raw in tags)
+      if (raw.trim().replaceFirst(RegExp(r'^#+'), '').trim() case final t when t.isNotEmpty && seen.add(t.toLowerCase())) t,
+  ];
 }
 
 @immutable

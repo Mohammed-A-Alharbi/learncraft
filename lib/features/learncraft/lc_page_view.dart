@@ -1291,7 +1291,10 @@ class _Confidence extends StatelessWidget {
 /// Tags as chips: × removes one; the field adds one (Enter or comma), with
 /// suggestions from tags you already use.
 class LcTagEditor extends StatefulWidget {
-  const LcTagEditor({super.key, required this.tags, required this.onChanged, required this.onOpen, this.suggestions = const [], this.readOnly = false});
+  const LcTagEditor({super.key, required this.tags, required this.onChanged, required this.onOpen, this.suggestions = const [], this.readOnly = false, this.openHint});
+
+  /// Tooltip of a tag chip ('{t}' is the tag); defaults to "Pages tagged …".
+  final String? openHint;
   final List<String> tags, suggestions;
   final ValueChanged<List<String>> onChanged;
   final ValueChanged<String> onOpen;
@@ -1347,7 +1350,7 @@ class _LcTagEditorState extends State<LcTagEditor> {
                     InkWell(
                       onTap: () => widget.onOpen(tag),
                       child: Tooltip(
-                        message: t('Pages tagged {t}', {'t': tag}),
+                        message: widget.openHint == null ? t('Pages tagged {t}', {'t': tag}) : widget.openHint!.replaceAll('{t}', tag),
                         child: Text(
                           '#$tag',
                           style: TextStyle(color: p.gradients[1][1], fontWeight: FontWeight.w700, fontSize: 13),

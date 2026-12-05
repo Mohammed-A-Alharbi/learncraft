@@ -312,6 +312,122 @@ class _LcSidebarState extends State<LcSidebar> {
     }
   }
 
+  /// The Tags section: one fold per tag (folded at first), and the spaces
+  /// with no tag. Drop a space on a tag to tag it.
+  List<Widget> _tagGroups(Widget Function(String, {List<Widget> trailing}) label) {
+    final w = context.watch<WorkspaceController>();
+    final lc = context.read<LcController>();
+    final t = LcText.of(context);
+    final p = context.palette;
+    if (w.lcTracks.isEmpty) return const [];
+    final tags = w.lcSpaceTags;
+    final untagged = _sorted(w.lcTracks.where((x) => x.tags.isEmpty));
+    Widget header(IconData icon, String text, bool open) => Padding(
+      padding: const EdgeInsetsDirectional.only(start: K.s12, top: K.s12, bottom: 4, end: K.s6),
+      child: Row(
+        children: [
+          Icon(icon, size: 15, color: p.mute),
+          const SizedBox(width: K.s6),
+          Expanded(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: p.mute, fontWeight: FontWeight.w700, fontSize: 13),
+            ),
+          ),
+          Icon(open ? LcIcons.chevronUp : LcIcons.chevronDown, size: 18, color: p.mute),
+        ],
+      ),
+    );
+    Widget row(LcTrack tr) => _Row(
+      label: tr.name,
+      selected: widget.kind == 'track' && widget.id == tr.id,
+      leading: LcSpaceMark(track: tr),
+      trailing: Text('${w.lcPagesOf(tr.id).length}', style: TextStyle(color: p.mute, fontSize: 12)),
+      onTap: () => widget.onGo('track', tr.id),
+      onSecondary: (pos) => _spaceMenu(tr, pos),
+    );
+    return [
+      label(
+        t('TAGS'),
+        trailing: [
+          if (lc.authoring)
+            IconButton(
+              key: const ValueKey('side-new-tag'),
+              tooltip: t('New tag'),
+              icon: Icon(LcIcons.add, color: p.mute, size: 20),
+              onPressed: () => lcChooseTagSpaces(context),
+            ),
+        ],
+      ),
+      if (tags.isEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: K.s12, vertical: K.s6),
+          child: Text(t('Tag spaces to group them here.'), style: TextStyle(color: p.mute, fontSize: 12.5)),
+        ),
+      for (final tag in tags)
+        LcFold(
+          key: ValueKey('fold-tag-${tag.toLowerCase()}'),
+          id: 'side-tag-${tag.toLowerCase()}',
+          header: (open) => _Drop<LcTrack>(
+            onDrop: (tr) => _tagSpace(tr, tag),
+            accept: (tr) => !tr.hasTag(tag),
+            child: ContextMenuRegion(enabled: lc.authoring, onMenu: (pos) => _tagMenu(tag, pos), child: header(LcIcons.tag, '$tag · ${w.lcTracks.where((x) => x.hasTag(tag)).length}', open)),
+          ),
+          children: [for (final tr in _sorted(w.lcTracks.where((x) => x.hasTag(tag)))) row(tr)],
+        ),
+      if (tags.isNotEmpty && untagged.isNotEmpty)
+        LcFold(
+          key: const ValueKey('fold-untagged'),
+          id: 'side-untagged',
+          header: (open) => header(Icons.label_off_outlined, t('No tag · {n}', {'n': untagged.length}), open),
+          children: [for (final tr in untagged) row(tr)],
+        ),
+    ];
+  }
+
+  Future<void> _tagSpace(LcTrack tr, String tag) async {
+    _dragEnd();
+    await lcRun(context, () => context.read<LcController>().saveTrack(tr.copyWith(tags: lcCleanTags([...tr.tags, tag]))));
+  }
+
+  Future<void> _tagMenu(String tag, Offset? at) async {
+    final t = LcText.read(context);
+    final lc = context.read<LcController>();
+    final choice = await showContextMenu(
+      context,
+      at: at,
+      title: '#$tag',
+      items: [
+        LcMenuItem('spaces', t('Choose spaces…'), icon: Icons.checklist_rounded),
+        LcMenuItem('rename', t('Rename tag…'), icon: LcIcons.edit),
+        const LcMenuItem.divider(),
+        LcMenuItem('delete', t('Delete tag'), icon: LcIcons.delete, destructive: true),
+      ],
+    );
+    if (choice == null || !mounted) return;
+    switch (choice) {
+      case 'spaces':
+        await lcChooseTagSpaces(context, tag: tag);
+      case 'rename':
+        final name = await lcPrompt(context, title: t('Rename tag'), label: t('Tag'), initial: tag, icon: LcIcons.tag);
+        if (name != null && name.trim().isNotEmpty && mounted) await lcRun(context, () => lc.renameSpaceTag(tag, name));
+      case 'delete':
+        final ok = await lcConfirm(
+          context,
+          icon: LcIcons.delete,
+          label: t('Delete tag'),
+          title: t('Delete #{t}?', {'t': tag}),
+          message: t('The tag is taken off its spaces. The spaces stay.'),
+          confirmLabel: t('Delete'),
+          cancelLabel: t('Cancel'),
+          destructive: true,
+        );
+        if (ok && mounted) await lcRun(context, () => lc.deleteSpaceTag(tag));
+    }
+  }
+
   /// A divider or heading among the spaces.
   Widget _mark(LcSideMark m) {
     final p = context.palette;
@@ -673,6 +789,7 @@ class _LcSidebarState extends State<LcSidebar> {
                           if (x is LcTrack) ..._space(x) else _mark(x as LcSideMark),
                       ],
                     ),
+                ..._tagGroups(label),
                 if (prefs.loose && loose.isNotEmpty)
                   LcFold(
                     id: 'side-loose',

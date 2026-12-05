@@ -160,7 +160,12 @@ void main() {
               status: LcTrackStatus.active,
               before: lc.workspace.lcMarks.firstWhere((m) => m.kind == LcMarkKind.line),
             );
+            final ids = {for (final x in lc.workspace.lcTracks) x.name: x.id};
+            await lc.setTagSpaces('Exams', {ids['Machine Learning']!, ids['AWS Solutions Architect']!});
+            await lc.setTagSpaces('Weekend', {ids['Spanish B1']!, ids['Arabic calligraphy']!});
           }());
+          await settle(tester);
+          await tester.tap(find.text('Exams · 2'));
           await settle(tester);
           await expectLater(shot, matchesGoldenFile('../../docs/screenshots/$name-sidebar-headings.png'));
         }

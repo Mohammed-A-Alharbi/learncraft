@@ -165,6 +165,8 @@ The vault's places (Library, Open questions, Graph, Progress, Plugins, AI Compan
 
 **Headings and dividers** organise the spaces in a status group: add them with **+** next to *Spaces*, from a group's right-click menu, or with *Add a heading above* / *Add a divider above* on a space. They drag like spaces and have their own menu (rename, turn into a divider or heading, move, delete). They are saved in the vault under `sidebar/` (`LcSideMark`) and share one order with the spaces; they show only when the sort is *Your order*.
 
+**Tags** group spaces across statuses ("Exams", "Weekend"). A space can have any number; set them in *Edit space*, with *Tags…* in a space's right-click menu, or by dropping a space on a tag in the sidebar. Below the status groups, the **Tags** section lists one folded group per tag and *No tag* for spaces without one. **+** next to *Tags* makes a new tag and picks its spaces; right-click a tag to choose its spaces, rename it (merging with an existing tag of that name) or delete it (the spaces stay). Space tags are saved on the space (`LcTrack.tags`) and join the app's tag suggestions.
+
 On touch, long press to lift. Drag its edge to resize it; collapse it with `«`. On phones it becomes a row of tabs.
 
 ### Top bar

@@ -36,6 +36,15 @@ extension LcStoreX on WorkspaceController {
   /// Dividers and headings among the spaces in the sidebar.
   List<LcSideMark> get lcMarks => memo('lc.marks', () => _lcKind('lcmark', LcSideMark.fromJson)..sort((a, b) => a.order.compareTo(b.order)));
 
+  /// Tags used on spaces, A to Z (first spelling wins).
+  List<String> get lcSpaceTags => memo('lc.spaceTags', () {
+    final byKey = <String, String>{};
+    for (final t in lcTracks.expand((t) => t.tags)) {
+      byKey.putIfAbsent(t.toLowerCase(), () => t);
+    }
+    return byKey.values.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+  });
+
   LcTrack? lcTrack(String? id) => id == null ? null : lcTracks.where((t) => t.id == id).firstOrNull;
 
   List<LcModule> get lcModules => memo('lc.modules', () => _lcKind('lcmodule', LcModule.fromJson)..sort((a, b) => a.order.compareTo(b.order)));

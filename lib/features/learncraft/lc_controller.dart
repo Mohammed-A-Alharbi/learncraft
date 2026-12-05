@@ -280,6 +280,36 @@ class LcController extends ChangeNotifier {
     return mark;
   }
 
+  // -----------------------------------------------------------------------
+  // Space tags
+  // -----------------------------------------------------------------------
+
+  /// Puts [tag] on exactly the spaces in [ids] (adds and removes).
+  Future<void> setTagSpaces(String tag, Set<String> ids) {
+    final clean = lcCleanTags([tag]).firstOrNull;
+    if (clean == null) return Future.value();
+    return workspace.lcSave([
+      for (final t in workspace.lcTracks)
+        if (ids.contains(t.id) && !t.hasTag(clean))
+          workspace.lcTrackRecord(t.copyWith(tags: [...t.tags, clean]))
+        else if (!ids.contains(t.id) && t.hasTag(clean))
+          workspace.lcTrackRecord(t.copyWith(tags: t.tags.where((x) => x.toLowerCase() != clean.toLowerCase()).toList())),
+    ]);
+  }
+
+  /// Renames [from] to [to] on every space (merging if [to] exists).
+  Future<void> renameSpaceTag(String from, String to) {
+    final clean = lcCleanTags([to]).firstOrNull;
+    if (clean == null) return Future.value();
+    return workspace.lcSave([
+      for (final t in workspace.lcTracks)
+        if (t.hasTag(from)) workspace.lcTrackRecord(t.copyWith(tags: lcCleanTags([for (final x in t.tags) x.toLowerCase() == from.toLowerCase() ? clean : x]))),
+    ]);
+  }
+
+  /// Takes [tag] off every space.
+  Future<void> deleteSpaceTag(String tag) => setTagSpaces(tag, const {});
+
   Future<void> saveMark(LcSideMark mark) => workspace.lcSave([workspace.lcMarkRecord(mark)]);
   Future<void> deleteMark(LcSideMark mark) => workspace.lcSave([workspace.lcMarkRecord(mark, deleted: true)]);
 
