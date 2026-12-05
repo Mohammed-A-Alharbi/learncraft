@@ -161,7 +161,11 @@ Describe a topic (level, language, number of modules and pages, sources to use).
 
 ### Sidebar
 
-The vault's places (Library, Open questions, Graph, Progress, Plugins, AI Companion, Settings), then your spaces with their modules and pages as a tree, and pages you pinned. Drag pages onto a module, a space, another page (to sit above it) or *Loose pages*; drag a space onto a status (Planned, Active, Paused, Done, Archived; they appear while you drag), a status group or another space. On touch, long press to lift. Drag its edge to resize it; collapse it with `«`. On phones it becomes a row of tabs.
+The vault's places (Library, Open questions, Graph, Progress, Plugins, AI Companion, Settings), then your spaces with their modules and pages as a tree, and pages you pinned. Drag pages onto a module, a space, another page (to sit above it) or *Loose pages*; drag a space onto a status (Planned, Active, Paused, Done, Archived; they appear while you drag), a status group or another space. Dropping a space or a heading on another space puts it just above, and switches the sort to *Your order*. Right-click a space for *Move up* and *Move down* (keyboard: the menu key or Shift+F10).
+
+**Headings and dividers** organise the spaces in a status group: add them with **+** next to *Spaces*, from a group's right-click menu, or with *Add a heading above* / *Add a divider above* on a space. They drag like spaces and have their own menu (rename, turn into a divider or heading, move, delete). They are saved in the vault under `sidebar/` (`LcSideMark`) and share one order with the spaces; they show only when the sort is *Your order*.
+
+On touch, long press to lift. Drag its edge to resize it; collapse it with `«`. On phones it becomes a row of tabs.
 
 ### Top bar
 

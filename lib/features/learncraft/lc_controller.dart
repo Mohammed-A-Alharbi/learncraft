@@ -136,7 +136,7 @@ class LcController extends ChangeNotifier {
   }
 
   Future<LcTrack> createTrack({required String name, LcTrackType type = LcTrackType.course, String provider = '', String lang = 'en', DateTime? target, int tone = 0}) =>
-      saveTrack(LcTrack(id: lcNewId(), name: name.trim(), type: type, provider: provider.trim(), lang: lang, target: target, tone: tone, created: now, order: workspace.lcTracks.length));
+      saveTrack(LcTrack(id: lcNewId(), name: name.trim(), type: type, provider: provider.trim(), lang: lang, target: target, tone: tone, created: now, order: _nextSideOrder));
 
   /// Deletes a track with its modules, pages (and their content and files),
   /// cards, questions, sources and schedule.
@@ -232,17 +232,77 @@ class LcController extends ChangeNotifier {
 
   /// Gives [track] the [status] and puts it just before [before] (or last)
   /// in the manual order. Used by drag and drop.
-  Future<void> placeTrack(LcTrack track, {required LcTrackStatus status, LcTrack? before}) {
+  // -----------------------------------------------------------------------
+  // Sidebar order: spaces, dividers and headings share one order.
+  // -----------------------------------------------------------------------
+
+  /// Spaces and marks in sidebar order (an item is an LcTrack or an LcSideMark).
+  List<Object> get sideItems {
+    int order(Object x) => x is LcTrack ? x.order : (x as LcSideMark).order;
+    DateTime made(Object x) => (x is LcTrack ? x.created : (x as LcSideMark).created) ?? DateTime(0);
+    return [...workspace.lcTracks, ...workspace.lcMarks]..sort((a, b) {
+      final o = order(a).compareTo(order(b));
+      return o != 0 ? o : made(a).compareTo(made(b));
+    });
+  }
+
+  int get _nextSideOrder => sideItems.fold<int>(-1, (m, x) => x is LcTrack ? (x.order > m ? x.order : m) : ((x as LcSideMark).order > m ? x.order : m)) + 1;
+
+  static String _sideId(Object x) => x is LcTrack ? 'track:${x.id}' : 'mark:${(x as LcSideMark).id}';
+
+  /// Puts [item] (a space or a mark, already carrying its new status) just
+  /// before [before], or last; renumbers what moved.
+  Future<void> _place(Object item, Object? before) {
+    final id = _sideId(item);
     final all = [
-      for (final x in workspace.lcTracks)
-        if (x.id != track.id) x,
+      for (final x in sideItems)
+        if (_sideId(x) != id) x,
     ];
-    final at = before == null ? -1 : all.indexWhere((x) => x.id == before.id);
-    all.insert(at < 0 ? all.length : at, track.copyWith(status: status));
+    final at = before == null ? -1 : all.indexWhere((x) => _sideId(x) == _sideId(before));
+    all.insert(at < 0 ? all.length : at, item);
     return workspace.lcSave([
       for (var i = 0; i < all.length; i++)
-        if (all[i].id == track.id || all[i].order != i) workspace.lcTrackRecord(all[i].copyWith(order: i)),
+        if (_sideId(all[i]) == id || (all[i] is LcTrack ? (all[i] as LcTrack).order : (all[i] as LcSideMark).order) != i)
+          all[i] is LcTrack ? workspace.lcTrackRecord((all[i] as LcTrack).copyWith(order: i)) : workspace.lcMarkRecord((all[i] as LcSideMark).copyWith(order: i)),
     ]);
+  }
+
+  /// Moves [track] into [status], just before [before] (a space or a mark), or last.
+  Future<void> placeTrack(LcTrack track, {required LcTrackStatus status, Object? before}) => _place(track.copyWith(status: status), before);
+
+  /// Moves [mark] into [status], just before [before], or last.
+  Future<void> placeMark(LcSideMark mark, {required LcTrackStatus status, Object? before}) => _place(mark.copyWith(status: status), before);
+
+  /// Adds a divider or heading to [status], before [before] or last.
+  Future<LcSideMark> addMark(LcMarkKind kind, {String title = '', LcTrackStatus status = LcTrackStatus.active, Object? before}) async {
+    final mark = LcSideMark(id: lcNewId(), kind: kind, title: title.trim(), status: status, order: _nextSideOrder, created: now);
+    await _place(mark, before);
+    return mark;
+  }
+
+  Future<void> saveMark(LcSideMark mark) => workspace.lcSave([workspace.lcMarkRecord(mark)]);
+  Future<void> deleteMark(LcSideMark mark) => workspace.lcSave([workspace.lcMarkRecord(mark, deleted: true)]);
+
+  /// Moves a space or mark one place up ([by] -1) or down (1) within its
+  /// status group, past one neighbour.
+  Future<void> nudgeSide(Object item, int by) {
+    final status = item is LcTrack ? item.status : (item as LcSideMark).status;
+    final group = [
+      for (final x in sideItems)
+        if ((x is LcTrack ? x.status : (x as LcSideMark).status) == status) x,
+    ];
+    final i = group.indexWhere((x) => _sideId(x) == _sideId(item));
+    final j = i + by;
+    if (i < 0 || j < 0 || j >= group.length) return Future.value();
+    // Moving down = going before the item after the next one.
+    final before = by < 0 ? group[j] : (j + 1 < group.length ? group[j + 1] : null);
+    if (before == null) {
+      // Last in the group: place right after the current last item.
+      final all = sideItems;
+      final lastAt = all.indexWhere((x) => _sideId(x) == _sideId(group.last));
+      return _place(item, lastAt + 1 < all.length ? all[lastAt + 1] : null);
+    }
+    return _place(item, before);
   }
 
   Future<void> reorderPages(List<LcPage> ordered) => workspace.lcSave([

@@ -8,7 +8,7 @@ import 'lc_controller.dart';
 import 'lc_models.dart';
 import 'lc_sheets.dart';
 import 'lc_store.dart';
-import 'lc_sidebar.dart' show LcSidePrefs, lcTogglePin;
+import 'lc_sidebar.dart' show LcSidePrefs, lcSideChanged, lcTogglePin;
 import 'lc_space_icon.dart';
 import 'lc_text.dart';
 
@@ -30,6 +30,10 @@ Future<void> lcSpaceMenu(BuildContext context, LcTrack track, Offset? at, {requi
         LcMenuItem('icon', t('Change icon…'), icon: LcIcons.search),
         LcMenuItem('page', t('New page here'), icon: LcIcons.add),
         const LcMenuItem.divider(),
+        LcMenuItem('up', t('Move up'), icon: LcIcons.chevronUp),
+        LcMenuItem('down', t('Move down'), icon: LcIcons.chevronDown),
+        LcMenuItem('heading', t('Add a heading above'), icon: Icons.title_rounded),
+        LcMenuItem('line', t('Add a divider above'), icon: Icons.horizontal_rule_rounded),
         LcMenuItem.header(t('Move to')),
         for (final s in LcTrackStatus.values) LcMenuItem('status:${s.name}', lcStatusName(t, s), icon: lcStatusIcon(s), checked: s == track.status, enabled: s != track.status),
         const LcMenuItem.divider(),
@@ -48,6 +52,21 @@ Future<void> lcSpaceMenu(BuildContext context, LcTrack track, Offset? at, {requi
       if (picked != null && context.mounted) await lcRun(context, () => lc.saveTrack(track.copyWith(icon: picked)));
     case 'page':
       if (await lcRun(context, () => lc.createPage(title: lcFreeTitle(context, t('Untitled')), track: track.id))) onOpen();
+    case 'up' || 'down' || 'heading' || 'line':
+      // Hand-made order only shows in "Your order".
+      final prefs = LcSidePrefs(context.read<WorkspaceController>());
+      if (prefs.sort != 'manual') {
+        prefs.sort = 'manual';
+        lcSideChanged.value++;
+      }
+      if (choice == 'up' || choice == 'down') {
+        await lcRun(context, () => lc.nudgeSide(track, choice == 'up' ? -1 : 1));
+      } else if (choice == 'line') {
+        await lcRun(context, () => lc.addMark(LcMarkKind.line, status: track.status, before: track));
+      } else {
+        final title = await lcPrompt(context, title: t('New heading'), label: t('Heading'), icon: Icons.title_rounded);
+        if (title != null && title.trim().isNotEmpty && context.mounted) await lcRun(context, () => lc.addMark(LcMarkKind.heading, title: title, status: track.status, before: track));
+      }
     case 'delete':
       final ok = await lcConfirm(
         context,

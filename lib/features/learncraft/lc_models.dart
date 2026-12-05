@@ -33,6 +33,45 @@ enum LcTrackStatus { planned, active, paused, done, archived }
 
 T _enum<T extends Enum>(List<T> values, Object? v, T fallback) => values.where((e) => e.name == v).firstOrNull ?? fallback;
 
+/// What a sidebar mark draws: a thin line or a small heading.
+enum LcMarkKind { line, heading }
+
+/// A divider or a small heading among the spaces in the sidebar, for
+/// grouping them ("Work", "Languages", a line). It lives in a status group
+/// and shares its order with the spaces there.
+@immutable
+class LcSideMark {
+  const LcSideMark({required this.id, this.kind = LcMarkKind.heading, this.title = '', this.status = LcTrackStatus.active, this.order = 0, this.created});
+  final String id, title;
+  final LcMarkKind kind;
+  final LcTrackStatus status;
+  final int order;
+  final DateTime? created;
+
+  static String recordId(String id) => 'mark:$id';
+
+  LcSideMark copyWith({LcMarkKind? kind, String? title, LcTrackStatus? status, int? order}) =>
+      LcSideMark(id: id, kind: kind ?? this.kind, title: title ?? this.title, status: status ?? this.status, order: order ?? this.order, created: created);
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'kind': kind.name,
+    if (title.isNotEmpty) 'title': title,
+    'status': status.name,
+    'order': order,
+    if (created != null) 'created': created!.toIso8601String(),
+  };
+
+  factory LcSideMark.fromJson(Map<String, dynamic> j) => LcSideMark(
+    id: '${j['id']}',
+    kind: LcMarkKind.values.asNameMap()['${j['kind']}'] ?? LcMarkKind.heading,
+    title: '${j['title'] ?? ''}',
+    status: LcTrackStatus.values.asNameMap()['${j['status']}'] ?? LcTrackStatus.active,
+    order: j['order'] is num ? (j['order'] as num).toInt() : 0,
+    created: DateTime.tryParse('${j['created'] ?? ''}'),
+  );
+}
+
 @immutable
 class LcTrack {
   const LcTrack({

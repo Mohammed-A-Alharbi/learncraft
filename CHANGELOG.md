@@ -12,6 +12,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - Wide tables, code, maths and plugin output scroll sideways with a visible scrollbar; tables keep usable column widths instead of squeezing.
 - Space icons: pick one of about 2,000 icons for each space, with search ("math", "curve", "music"…) and topic shortcuts. Shown in the sidebar, the space header and lists.
 - Sources have a description, can hold a link and a file together, and their type and file can be changed later. Drop files onto a space's Sources to add them; right-click for open, copy link, edit and delete. Image files show a thumbnail.
+- Sidebar headings and dividers to group spaces; reorder spaces by dragging one onto another or with *Move up* / *Move down*.
 
 ### Changed
 

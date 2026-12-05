@@ -85,6 +85,15 @@ One file per space, module, page, card and question, so a sync tool only moves w
 
 Bug reports, ideas and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and please follow the [code of conduct](CODE_OF_CONDUCT.md). Security issues: see [SECURITY.md](SECURITY.md).
 
+## Contributors
+
+| | |
+|---|---|
+| [**Mohammed Alharbi**](https://github.com/Mohammed-A-Alharbi) | Author and maintainer |
+| [**Claude Code**](https://claude.com/claude-code) (Anthropic) | Contributor: built much of the app, its tests and its docs, pair-programming with the author |
+
+Commits made with Claude Code carry a `Co-Authored-By: Claude` line, so GitHub lists Claude among the repository's contributors.
+
 ## License
 
 [MIT](LICENSE). Bundled fonts are under the SIL Open Font License (see `assets/fonts/*-OFL.txt`). Space icons are [Lucide](https://lucide.dev) (ISC, see `assets/fonts/Lucide-LICENSE.txt`).

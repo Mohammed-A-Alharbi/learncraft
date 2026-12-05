@@ -211,10 +211,147 @@ class _LcSidebarState extends State<LcSidebar> {
     await lcRun(context, () => context.read<LcController>().placePage(page, track: track, module: module, before: before));
   }
 
-  Future<void> _moveSpace(LcTrack track, LcTrackStatus status, {LcTrack? before}) async {
+  Future<void> _moveSpace(LcTrack track, LcTrackStatus status, {Object? before}) async {
     _dragEnd();
-    if (before?.id == track.id) return;
+    if (before is LcTrack && before.id == track.id) return;
+    if (before != null) _useOwnOrder();
     await lcRun(context, () => context.read<LcController>().placeTrack(track, status: status, before: before));
+  }
+
+  Future<void> _moveMark(LcSideMark mark, LcTrackStatus status, {Object? before}) async {
+    _dragEnd();
+    if (before is LcSideMark && before.id == mark.id) return;
+    _useOwnOrder();
+    await lcRun(context, () => context.read<LcController>().placeMark(mark, status: status, before: before));
+  }
+
+  /// Reordering by hand only shows in "Your order"; switch to it, and say so.
+  void _useOwnOrder() {
+    if (_prefs.sort == 'manual') return;
+    _set(() => _prefs.sort = 'manual');
+    lcSay(context, LcText.read(context)('Spaces are now in your order.'));
+  }
+
+  /// Spaces, dividers and headings of one status group, as shown.
+  List<Object> _groupItems(LcTrackStatus status) {
+    if (_prefs.sort != 'manual') return _sorted(context.read<WorkspaceController>().lcTracks.where((x) => x.status == status));
+    return [
+      for (final x in context.read<LcController>().sideItems)
+        if ((x is LcTrack ? x.status : (x as LcSideMark).status) == status) x,
+    ];
+  }
+
+  Future<void> _addMark(LcMarkKind kind, {LcTrackStatus status = LcTrackStatus.active, Object? before}) async {
+    final t = LcText.read(context);
+    var title = '';
+    if (kind == LcMarkKind.heading) {
+      final got = await lcPrompt(context, title: t('New heading'), label: t('Heading'), icon: Icons.title_rounded);
+      if (got == null || got.trim().isEmpty || !mounted) return;
+      title = got;
+    }
+    _useOwnOrder();
+    await lcRun(context, () => context.read<LcController>().addMark(kind, title: title, status: status, before: before));
+  }
+
+  Future<void> _groupMenu(LcTrackStatus status, Offset? at) async {
+    if (!context.read<LcController>().authoring) return;
+    final t = LcText.read(context);
+    final choice = await showContextMenu(
+      context,
+      at: at,
+      title: lcStatusName(t, status),
+      items: [
+        LcMenuItem('heading', t('Add a heading'), icon: Icons.title_rounded),
+        LcMenuItem('line', t('Add a divider'), icon: Icons.horizontal_rule_rounded),
+      ],
+    );
+    if (choice == null || !mounted) return;
+    await _addMark(choice == 'line' ? LcMarkKind.line : LcMarkKind.heading, status: status);
+  }
+
+  Future<void> _markMenu(LcSideMark m, Offset? at) async {
+    final lc = context.read<LcController>();
+    if (!lc.authoring) return;
+    final t = LcText.read(context);
+    final heading = m.kind == LcMarkKind.heading;
+    final choice = await showContextMenu(
+      context,
+      at: at,
+      title: heading ? m.title : t('Divider'),
+      items: [
+        if (heading) LcMenuItem('rename', t('Rename…'), icon: LcIcons.edit),
+        LcMenuItem('turn', heading ? t('Turn into a divider') : t('Turn into a heading'), icon: heading ? Icons.horizontal_rule_rounded : Icons.title_rounded),
+        const LcMenuItem.divider(),
+        LcMenuItem('up', t('Move up'), icon: LcIcons.chevronUp),
+        LcMenuItem('down', t('Move down'), icon: LcIcons.chevronDown),
+        LcMenuItem.header(t('Move to')),
+        for (final s in LcTrackStatus.values) LcMenuItem('status:${s.name}', lcStatusName(t, s), icon: lcStatusIcon(s), checked: s == m.status, enabled: s != m.status),
+        const LcMenuItem.divider(),
+        LcMenuItem('delete', heading ? t('Delete heading') : t('Delete divider'), icon: LcIcons.delete, destructive: true),
+      ],
+    );
+    if (choice == null || !mounted) return;
+    switch (choice) {
+      case 'rename':
+        final title = await lcPrompt(context, title: t('Rename heading'), label: t('Heading'), initial: m.title, icon: Icons.title_rounded);
+        if (title != null && title.trim().isNotEmpty && mounted) await lcRun(context, () => lc.saveMark(m.copyWith(title: title.trim())));
+      case 'turn':
+        if (heading) {
+          await lcRun(context, () => lc.saveMark(m.copyWith(kind: LcMarkKind.line)));
+        } else {
+          final title = await lcPrompt(context, title: t('New heading'), label: t('Heading'), icon: Icons.title_rounded);
+          if (title != null && title.trim().isNotEmpty && mounted) await lcRun(context, () => lc.saveMark(m.copyWith(kind: LcMarkKind.heading, title: title.trim())));
+        }
+      case 'up' || 'down':
+        _useOwnOrder();
+        await lcRun(context, () => lc.nudgeSide(m, choice == 'up' ? -1 : 1));
+      case 'delete':
+        await lcRun(context, () => lc.deleteMark(m));
+      default:
+        if (choice.startsWith('status:')) await _moveMark(m, LcTrackStatus.values.byName(choice.substring(7)));
+    }
+  }
+
+  /// A divider or heading among the spaces.
+  Widget _mark(LcSideMark m) {
+    final p = context.palette;
+    final edit = context.read<LcController>().authoring;
+    final heading = m.kind == LcMarkKind.heading;
+    final body = ContextMenuRegion(
+      enabled: edit,
+      longPress: false,
+      onMenu: (pos) => _markMenu(m, pos),
+      child: Container(
+        key: ValueKey('mark-${m.id}'),
+        color: Colors.transparent, // the whole strip takes pointers
+        padding: heading ? const EdgeInsetsDirectional.only(start: K.s12, end: K.s6, top: K.s12, bottom: 4) : const EdgeInsets.symmetric(horizontal: K.s12, vertical: 9),
+        child: heading
+            ? Text(
+                m.title.toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: p.mute, fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: .8),
+              )
+            : Container(height: 1, color: p.line),
+      ),
+    );
+    if (!edit) return body;
+    return _Drop<LcTrack>(
+      onDrop: (tr) => _moveSpace(tr, m.status, before: m),
+      child: _Drop<LcSideMark>(
+        onDrop: (x) => _moveMark(x, m.status, before: m),
+        accept: (x) => x.id != m.id,
+        child: _DragSource<LcSideMark>(
+          data: m,
+          label: heading ? m.title : LcText.read(context)('Divider'),
+          icon: heading ? Icons.title_rounded : Icons.horizontal_rule_rounded,
+          onStart: () => _dragStart(LcSideMark),
+          onEnd: _dragEnd,
+          onTouchMenu: () => _markMenu(m, null),
+          child: body,
+        ),
+      ),
+    );
   }
 
   LcSidePrefs get _prefs => LcSidePrefs(context.read<WorkspaceController>());
@@ -444,10 +581,21 @@ class _LcSidebarState extends State<LcSidebar> {
                       ],
                     ),
                     if (lc.authoring)
-                      IconButton(
-                        tooltip: t('New space'),
+                      PopupMenuButton<String>(
+                        key: const ValueKey('side-add'),
+                        tooltip: t('Add to the sidebar'),
+                        color: p.surface,
                         icon: Icon(LcIcons.add, color: p.mute, size: 20),
-                        onPressed: widget.onNewTrack,
+                        onSelected: (v) => switch (v) {
+                          'heading' => _addMark(LcMarkKind.heading),
+                          'line' => _addMark(LcMarkKind.line),
+                          _ => widget.onNewTrack(),
+                        },
+                        itemBuilder: (_) => [
+                          PopupMenuItem(value: 'space', child: _menuLine(LcIcons.add, t('New space'))),
+                          PopupMenuItem(value: 'heading', child: _menuLine(Icons.title_rounded, t('Heading'))),
+                          PopupMenuItem(value: 'line', child: _menuLine(Icons.horizontal_rule_rounded, t('Divider'))),
+                        ],
                       ),
                   ],
                 ),
@@ -488,7 +636,7 @@ class _LcSidebarState extends State<LcSidebar> {
                   ),
                 // One fold per status; Active starts open, the rest folded.
                 for (final status in _statusOrder)
-                  if (w.lcTracks.any((x) => x.status == status))
+                  if (w.lcTracks.any((x) => x.status == status) || (prefs.sort == 'manual' && w.lcMarks.any((x) => x.status == status)))
                     LcFold(
                       key: ValueKey('fold-${status.name}'),
                       id: 'side-${status.name}',
@@ -496,24 +644,34 @@ class _LcSidebarState extends State<LcSidebar> {
                       open: w.lcTracks.any((x) => x.id == widget.currentTrack && x.status == status),
                       header: (open) => _Drop<LcTrack>(
                         onDrop: (tr) => _moveSpace(tr, status),
-                        child: Padding(
-                          padding: const EdgeInsetsDirectional.only(start: K.s12, top: K.s12, bottom: 4, end: K.s6),
-                          child: Row(
-                            children: [
-                              Icon(lcStatusIcon(status), size: 15, color: p.mute),
-                              const SizedBox(width: K.s6),
-                              Expanded(
-                                child: Text(
-                                  '${lcStatusName(t, status)} · ${w.lcTracks.where((x) => x.status == status).length}',
-                                  style: TextStyle(color: p.mute, fontWeight: FontWeight.w700, fontSize: 13),
-                                ),
+                        child: _Drop<LcSideMark>(
+                          onDrop: (m) => _moveMark(m, status),
+                          child: ContextMenuRegion(
+                            enabled: lc.authoring,
+                            onMenu: (pos) => _groupMenu(status, pos),
+                            child: Padding(
+                              padding: const EdgeInsetsDirectional.only(start: K.s12, top: K.s12, bottom: 4, end: K.s6),
+                              child: Row(
+                                children: [
+                                  Icon(lcStatusIcon(status), size: 15, color: p.mute),
+                                  const SizedBox(width: K.s6),
+                                  Expanded(
+                                    child: Text(
+                                      '${lcStatusName(t, status)} · ${w.lcTracks.where((x) => x.status == status).length}',
+                                      style: TextStyle(color: p.mute, fontWeight: FontWeight.w700, fontSize: 13),
+                                    ),
+                                  ),
+                                  Icon(open ? LcIcons.chevronUp : LcIcons.chevronDown, size: 18, color: p.mute),
+                                ],
                               ),
-                              Icon(open ? LcIcons.chevronUp : LcIcons.chevronDown, size: 18, color: p.mute),
-                            ],
+                            ),
                           ),
                         ),
                       ),
-                      children: [for (final tr in _sorted(w.lcTracks.where((x) => x.status == status))) ..._space(tr)],
+                      children: [
+                        for (final x in _groupItems(status))
+                          if (x is LcTrack) ..._space(x) else _mark(x as LcSideMark),
+                      ],
                     ),
                 if (prefs.loose && loose.isNotEmpty)
                   LcFold(
@@ -587,10 +745,21 @@ class _LcSidebarState extends State<LcSidebar> {
           key: ValueKey('drop-space-${tr.id}'),
           onDrop: (moved) => _moveSpace(moved, tr.status, before: tr),
           accept: (moved) => moved.id != tr.id,
-          child: _Drop<LcPage>(
-            onDrop: (x) => _movePage(x, track: tr.id),
-            accept: (x) => x.track != tr.id || x.module != null,
-            child: _DragSource<LcTrack>(data: tr, label: tr.name, icon: LcIcons.folder, onStart: () => _dragStart(LcTrack), onEnd: _dragEnd, onTouchMenu: () => _spaceMenu(tr, null), child: spaceRow),
+          child: _Drop<LcSideMark>(
+            onDrop: (m) => _moveMark(m, tr.status, before: tr),
+            child: _Drop<LcPage>(
+              onDrop: (x) => _movePage(x, track: tr.id),
+              accept: (x) => x.track != tr.id || x.module != null,
+              child: _DragSource<LcTrack>(
+                data: tr,
+                label: tr.name,
+                icon: LcIcons.folder,
+                onStart: () => _dragStart(LcTrack),
+                onEnd: _dragEnd,
+                onTouchMenu: () => _spaceMenu(tr, null),
+                child: spaceRow,
+              ),
+            ),
           ),
         ),
     ];
@@ -970,3 +1139,12 @@ class _CustomizeMenu extends StatelessWidget {
     );
   }
 }
+
+Widget _menuLine(IconData icon, String label) => Row(
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    Icon(icon, size: 18),
+    const SizedBox(width: K.s12),
+    Text(label),
+  ],
+);

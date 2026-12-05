@@ -48,6 +48,7 @@ class WorkspaceController extends ChangeNotifier with WidgetsBindingObserver {
     'lcstudy': 'study',
     'lcplugin': 'plugins',
     'lcsettings': 'settings',
+    'lcmark': 'sidebar',
     'entry': 'schedule',
     'tag': 'tags',
   };
@@ -307,7 +308,7 @@ class WorkspaceController extends ChangeNotifier with WidgetsBindingObserver {
   });
   String? activityFor(String service) => _activity.of(service);
 
-  static const _quietKinds = {'lcstudy', 'lcsettings', 'tag'};
+  static const _quietKinds = {'lcstudy', 'lcsettings', 'lcmark', 'tag'};
   static const _kindNames = {'lctrack': 'space', 'lcmodule': 'module', 'lcpage': 'page', 'lccard': 'card', 'lcquestion': 'question', 'lcsource': 'source', 'lcplugin': 'plugin'};
 
   (bool, String)? _describe(List<SyncRecord> values) {

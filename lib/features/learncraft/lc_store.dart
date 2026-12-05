@@ -32,6 +32,10 @@ extension LcStoreX on WorkspaceController {
         return o != 0 ? o : (a.created ?? DateTime(0)).compareTo(b.created ?? DateTime(0));
       }),
   );
+
+  /// Dividers and headings among the spaces in the sidebar.
+  List<LcSideMark> get lcMarks => memo('lc.marks', () => _lcKind('lcmark', LcSideMark.fromJson)..sort((a, b) => a.order.compareTo(b.order)));
+
   LcTrack? lcTrack(String? id) => id == null ? null : lcTracks.where((t) => t.id == id).firstOrNull;
 
   List<LcModule> get lcModules => memo('lc.modules', () => _lcKind('lcmodule', LcModule.fromJson)..sort((a, b) => a.order.compareTo(b.order)));
@@ -103,6 +107,7 @@ extension LcStoreX on WorkspaceController {
   SyncRecord lcPluginRecord(LcPluginDefinition def, {bool deleted = false}) => lcRecord('plg:${def.id}', 'lcplugin', def.toJson(), deleted: deleted);
 
   SyncRecord lcTrackRecord(LcTrack t, {bool deleted = false}) => lcRecord(LcTrack.recordId(t.id), 'lctrack', t.toJson(), deleted: deleted);
+  SyncRecord lcMarkRecord(LcSideMark m, {bool deleted = false}) => lcRecord(LcSideMark.recordId(m.id), 'lcmark', m.toJson(), deleted: deleted);
   SyncRecord lcModuleRecord(LcModule m, {bool deleted = false}) => lcRecord(LcModule.recordId(m.id), 'lcmodule', m.toJson(), deleted: deleted);
   SyncRecord lcPageRecord(LcPage p, {bool deleted = false}) => lcRecord(LcPage.recordId(p.id), 'lcpage', p.toJson(), deleted: deleted);
   SyncRecord lcCardRecord(LcCard c, {bool deleted = false}) => lcRecord(LcCard.recordId(c.id), 'lccard', c.toJson(), deleted: deleted);

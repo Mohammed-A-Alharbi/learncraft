@@ -144,6 +144,25 @@ void main() {
           await expectLater(shot, matchesGoldenFile('../../docs/screenshots/$name-source-editor.png'));
           await tester.sendKeyEvent(LogicalKeyboardKey.escape);
           await settle(tester);
+          // Sidebar organised with a heading and a divider.
+          await drive(tester, () async {
+            final ml = lc.workspace.lcTracks.first;
+            await lc.addMark(LcMarkKind.heading, title: 'Work', before: ml);
+            await lc.addMark(LcMarkKind.line);
+            await lc.addMark(LcMarkKind.heading, title: 'Languages');
+            for (final (n, icon) in [('Spanish B1', 'languages'), ('Arabic calligraphy', 'pen-tool')]) {
+              final tr = await lc.createTrack(name: n);
+              await lc.saveTrack(tr.copyWith(icon: icon));
+            }
+            final aws = await lc.createTrack(name: 'AWS Solutions Architect');
+            await lc.placeTrack(
+              aws.copyWith(icon: 'cloud'),
+              status: LcTrackStatus.active,
+              before: lc.workspace.lcMarks.firstWhere((m) => m.kind == LcMarkKind.line),
+            );
+          }());
+          await settle(tester);
+          await expectLater(shot, matchesGoldenFile('../../docs/screenshots/$name-sidebar-headings.png'));
         }
         await tapFirst(tester, find.text('Gradient descent'));
         await settle(tester);
