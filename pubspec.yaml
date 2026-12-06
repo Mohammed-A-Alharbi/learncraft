@@ -22,7 +22,7 @@ dependencies:
   pdf: ^3.13.1
   archive: ^4.7.1
   flutter_math_fork: ^0.7.4
-  pdfrx: ^3.0.0
+  pdfrx: ^3.2.0
   highlight: ^0.7.0
   crypto: ^3.0.8
   desktop_drop: ^0.8.0
