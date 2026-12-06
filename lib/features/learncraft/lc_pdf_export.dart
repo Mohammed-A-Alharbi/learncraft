@@ -358,13 +358,7 @@ Future<Uint8List> lcNotebookPdf(LcController lc, LcTrack track, {required LcText
                   crossAxisAlignment: rtl ? pw.CrossAxisAlignment.end : pw.CrossAxisAlignment.start,
                   children: [
                     plain(
-                      t(switch (b.style) {
-                        'definition' => 'Definition',
-                        'example' => 'Example',
-                        'warning' => 'Warning',
-                        'question' => 'Question',
-                        _ => 'Note',
-                      }),
+                      lcCalloutName(b.style, arabic: rtl),
                       const pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: accent),
                       rtl: rtl,
                     ),

@@ -383,6 +383,16 @@ enum LcBlockType {
 /// Callout styles.
 const lcCalloutKinds = ['note', 'definition', 'example', 'warning', 'question'];
 
+/// A callout's heading. It is part of the page, so it follows the page's
+/// language (AR / EN), not the interface's.
+String lcCalloutName(String style, {required bool arabic}) => switch (style) {
+  'definition' => arabic ? 'تعريف' : 'Definition',
+  'example' => arabic ? 'مثال' : 'Example',
+  'warning' => arabic ? 'تنبيه' : 'Warning',
+  'question' => arabic ? 'سؤال' : 'Question',
+  _ => arabic ? 'ملاحظة' : 'Note',
+};
+
 /// A file kept in the PC's LearnCraft folder, named by its SHA-256.
 @immutable
 class LcFileRef {

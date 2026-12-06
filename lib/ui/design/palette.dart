@@ -55,9 +55,31 @@ class Palette {
         else
           [
             light.withHue((light.hue + dh) % 360).withLightness((light.lightness + dl * .5).clamp(.55, .9)).toColor(),
-            _towards(a.withHue((a.hue + dh) % 360).withLightness((a.lightness + dl).clamp(.18, .7)).toColor(), Colors.black, (c) => contrast(Colors.white, c) >= 3),
+            _strong(a.withHue((a.hue + dh) % 360).withLightness((a.lightness + dl).clamp(.18, .7)).toColor()),
           ],
     ];
+  }
+
+  /// Contrast a strong shade needs with the page ([bg] and [surface]). It is
+  /// used for coloured text, icons and borders on the page, so in dark
+  /// themes it must read like body text (WCAG 4.5); light themes keep their
+  /// deeper accents and need 3 (the level for icons and bold labels).
+  double get strongOnPage => isDark ? 4.5 : 3;
+
+  /// A strong shade made safe both ways: under white text as a fill, and as
+  /// text or icons on the page. When the two pull apart (dark themes), the
+  /// page wins: [on] already picks dark text for fills that got light.
+  Color _strong(Color c) {
+    final fill = _towards(c, Colors.black, (x) => contrast(Colors.white, x) >= 3);
+    return readableOn(readableOn(fill, bg, min: strongOnPage), surface, min: strongOnPage);
+  }
+
+  /// [color] moved just far enough from [background] (lighter on a dark
+  /// one, darker on a light one) to reach contrast [min]. Use it for
+  /// coloured text and icons on a tinted fill, such as a callout.
+  Color readableOn(Color color, Color background, {double min = 4.5}) {
+    final away = background.computeLuminance() < .18 ? Colors.white : Colors.black;
+    return _towards(color, away, (x) => contrast(x, background) >= min, step: .02, tries: 200);
   }
 
   /// Foreground for text and icons on an `ink` fill (selected chips, nav,
@@ -119,6 +141,9 @@ class Palette {
     g5: [Color(0xFFF2CB7E), Color(0xFFB27A22)],
   );
 
+  /// [calmDark] with its guard rails applied (what the app shows at night).
+  static final _calmNight = calmDark.guarded();
+
   /// Presets shown as gradient circles in Profile. Ids stay stable.
   static final presets = <Palette>[
     calm,
@@ -166,7 +191,7 @@ class Palette {
   /// Dark set derived from the light tokens (docs/DESIGN.md §2.2).
   Palette toDark() {
     if (isDark) return this;
-    if (id == calm.id) return calmDark;
+    if (id == calm.id) return _calmNight;
     final hue = HSLColor.fromColor(ink).hue;
     final s = HSLColor.fromColor(ink).saturation.clamp(0.0, .35);
     Color tone(double l, [double? sat]) => HSLColor.fromAHSL(1, hue, sat ?? s, l).toColor();
@@ -210,19 +235,16 @@ class Palette {
     return (math.max(la, lb) + .05) / (math.min(la, lb) + .05);
   }
 
-  static Color _towards(Color c, Color target, bool Function(Color) ok) {
+  static Color _towards(Color c, Color target, bool Function(Color) ok, {double step = .08, int tries = 40}) {
     var value = c;
-    for (var i = 0; i < 40 && !ok(value); i++) {
-      value = Color.lerp(value, target, .08)!;
+    for (var i = 0; i < tries && !ok(value); i++) {
+      value = Color.lerp(value, target, step)!;
     }
     return value;
   }
 
   Palette guarded() {
     final extreme = isDark ? Colors.white : Colors.black;
-    final fixedInk = _towards(ink, extreme, (c) => contrast(c, bg) >= 4.5 && contrast(c, surface) >= 4.5);
-    final fixedMute = _towards(mute, extreme, (c) => contrast(c, surface) >= 3);
-    List<Color> strong(List<Color> g) => [g[0], _towards(g[1], Colors.black, (c) => contrast(Colors.white, c) >= 3)];
     Color distinct(Color c) {
       var value = c;
       for (var i = 0; i < 20 && (contrast(value, bg) < 1.06 || contrast(value, surface) < 1.06); i++) {
@@ -230,6 +252,12 @@ class Palette {
       }
       return value;
     }
+
+    final fixedField = distinct(field);
+    final fixedInk = _towards(ink, extreme, (c) => contrast(c, bg) >= 4.5 && contrast(c, surface) >= 4.5);
+    // Secondary text sits on the page, on cards and in fields.
+    final fixedMute = _towards(mute, extreme, (c) => [bg, surface, fixedField].every((on) => contrast(c, on) >= 3.5), step: .03, tries: 100);
+    List<Color> strong(List<Color> g) => [g[0], _strong(g[1])];
 
     return Palette(
       id: id,
@@ -239,7 +267,7 @@ class Palette {
       surface: surface,
       mute: fixedMute,
       line: distinct(line),
-      field: distinct(field),
+      field: fixedField,
       g1: strong(g1),
       g2: strong(g2),
       g3: strong(g3),

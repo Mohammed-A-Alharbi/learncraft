@@ -9,8 +9,7 @@ import 'package:learncraft/ui/design/design.dart';
 /// secondary, and set at 12 px or more).
 void main() {
   final palettes = <Palette>[
-    Palette.calm,
-    Palette.calmDark,
+    for (final preset in Palette.presets) ...[preset, preset.toDark()],
     for (final t in lcThemes)
       if (t.palette != null) t.palette!,
   ];
@@ -36,6 +35,28 @@ void main() {
       }
       expect(problems, isEmpty, reason: problems.join('\n'));
     });
+
+    test('${p.id} (${p.brightness.name}): coloured text and icons read on the page', () {
+      final problems = <String>[];
+      final shades = {
+        for (var i = 0; i < p.gradients.length; i++) 'accent shade $i': p.gradients[i],
+        'error': p.error,
+        'success': p.success,
+        'warning': p.warning,
+      };
+      for (final MapEntry(key: name, value: g) in shades.entries) {
+        for (final (on, bg) in [('bg', p.bg), ('surface', p.surface)]) {
+          final c = Palette.contrast(g[1], bg);
+          if (c < p.strongOnPage) problems.add('$name on $on ${c.toStringAsFixed(2)} < ${p.strongOnPage}');
+          // A callout: the shade's light tint over the page, its heading in
+          // the strong shade made readable on that tint.
+          final tint = Color.alphaBlend(g[0].withAlpha(p.isDark ? 40 : 55), bg);
+          final heading = Palette.contrast(p.readableOn(g[1], tint), tint);
+          if (heading < 4.5) problems.add('$name callout heading on $on ${heading.toStringAsFixed(2)} < 4.5');
+        }
+      }
+      expect(problems, isEmpty, reason: problems.join('\n'));
+    });
   }
 
   test('Palette.on picks dark text on light fills and white on dark ones', () {
@@ -45,7 +66,7 @@ void main() {
     expect(Palette.on(const Color(0xFFC4472F)), Colors.white, reason: 'the default coral');
   });
 
-  for (final p in [Palette.calm, Palette.calmDark]) {
+  for (final p in [Palette.calm, Palette.calm.toDark()]) {
     testWidgets('${p.id}: a selected chip has light text on its dark fill (and the reverse)', (tester) async {
       await tester.pumpWidget(
         MaterialApp(

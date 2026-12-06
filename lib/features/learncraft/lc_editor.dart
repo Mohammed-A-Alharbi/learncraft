@@ -1336,30 +1336,34 @@ class LcEditorState extends State<LcEditor> {
           'definition' => LcIcons.book,
           _ => LcIcons.info,
         };
+        // The tint sits on the page (bg or a surface card); the heading and
+        // icon are checked against the tinted colour itself.
+        final tint = g[0].withAlpha(p.isDark ? 40 : 55);
+        final strong = p.readableOn(p.readableOn(g[1], Color.alphaBlend(tint, p.bg)), Color.alphaBlend(tint, p.surface));
         return Container(
           margin: const EdgeInsets.symmetric(vertical: 4),
           padding: const EdgeInsets.fromLTRB(K.s12, K.s12, K.s12, K.s12),
           decoration: BoxDecoration(
-            color: g[0].withAlpha(p.isDark ? 40 : 55),
+            color: tint,
             borderRadius: BorderRadius.circular(K.rInput),
-            border: BorderDirectional(start: BorderSide(color: g[1], width: 4)),
+            border: BorderDirectional(start: BorderSide(color: strong, width: 4)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Icon(icon, size: 18, color: g[1]),
+                  Icon(icon, size: 18, color: strong),
                   const SizedBox(width: K.s6),
                   Text(
-                    t(_calloutName(b.style)),
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: g[1]),
+                    lcCalloutName(b.style, arabic: widget.page.rtl),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: strong),
                   ),
                   if (editing) ...[
                     const Spacer(),
                     _StylePicker(
                       value: b.style,
-                      options: [for (final k in lcCalloutKinds) (k, t(_calloutName(k)))],
+                      options: [for (final k in lcCalloutKinds) (k, lcCalloutName(k, arabic: widget.page.rtl))],
                       onPick: (s) => replaceBlock(b.copyWith(style: s)),
                     ),
                   ],
@@ -1529,14 +1533,6 @@ class LcEditorState extends State<LcEditor> {
     }
   }
 }
-
-String _calloutName(String style) => switch (style) {
-  'definition' => 'Definition',
-  'example' => 'Example',
-  'warning' => 'Warning',
-  'question' => 'Question',
-  _ => 'Note',
-};
 
 class _Suggestion {
   const _Suggestion(this.icon, this.label, this.apply, {this.group = ''});

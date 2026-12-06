@@ -44,7 +44,7 @@ Palette _p(
   g3: [Color((third ?? accent)[0]), Color((third ?? accent)[1])],
   g4: [Color(green[0]), Color(green[1])],
   g5: [Color(amber[0]), Color(amber[1])],
-);
+).guarded();
 
 final lcThemes = <LcTheme>[
   const LcTheme('app', 'Same as app', 'مثل التطبيق', null),
