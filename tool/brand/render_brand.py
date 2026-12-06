@@ -45,5 +45,17 @@ draw(1024, radius=0).convert("RGB").save(OUT / "app_icon_ios.png")
 draw(512, background=False).save(OUT / "mark.png")
 draw(256).save(OUT / "logo_256.png")
 draw(64).save(OUT / "favicon.png")
-draw(256).save(OUT / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
+
+
+def save_ico(path, sizes):
+    """Each size is drawn on its own: Windows shows a frame as stored, and a
+    single large frame scaled down by the shell looks soft."""
+    frames = [draw(s) for s in sorted(sizes, reverse=True)]
+    frames[0].save(path, sizes=[(s, s) for s in sizes], append_images=frames[1:])
+
+
+save_ico(OUT / "favicon.ico", [16, 32, 48, 64])
+# Windows app icon (taskbar, title bar, Explorer, Start at every DPI scale).
+save_ico(ROOT / "windows" / "runner" / "resources" / "app_icon.ico",
+         [16, 20, 24, 32, 40, 48, 64, 96, 128, 256])
 print("brand assets written to", OUT.relative_to(ROOT))

@@ -38,7 +38,8 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.4
 
-# App icons for every platform: dart run flutter_launcher_icons
+# App icons: dart run flutter_launcher_icons
+# (the Windows .ico is written by tool/brand/render_brand.py, one frame per size)
 flutter_launcher_icons:
   image_path: assets/brand/app_icon.png
   android: launcher_icon
@@ -52,10 +53,6 @@ flutter_launcher_icons:
     image_path: assets/brand/app_icon.png
     background_color: "#FBFAF7"
     theme_color: "#241329"
-  windows:
-    generate: true
-    image_path: assets/brand/app_icon.png
-    icon_size: 256
   macos:
     generate: true
     image_path: assets/brand/app_icon.png
