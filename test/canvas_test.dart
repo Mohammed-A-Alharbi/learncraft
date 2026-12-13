@@ -198,6 +198,8 @@ void main() {
     messenger.setMockMethodCallHandler(const MethodChannel('pasteboard'), (call) async {
       if (call.method == 'files') return <String>[];
       if (call.method != 'image' || picture == null) return null;
+      // Elsewhere it comes as the bytes.
+      if (!Platform.isWindows) return picture;
       final file = File('${temp.path}/clip.png')..writeAsBytesSync(picture);
       return file.path;
     });
