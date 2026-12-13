@@ -38,12 +38,7 @@ void main() {
 
     test('${p.id} (${p.brightness.name}): coloured text and icons read on the page', () {
       final problems = <String>[];
-      final shades = {
-        for (var i = 0; i < p.gradients.length; i++) 'accent shade $i': p.gradients[i],
-        'error': p.error,
-        'success': p.success,
-        'warning': p.warning,
-      };
+      final shades = {for (var i = 0; i < p.gradients.length; i++) 'accent shade $i': p.gradients[i], 'error': p.error, 'success': p.success, 'warning': p.warning};
       for (final MapEntry(key: name, value: g) in shades.entries) {
         for (final (on, bg) in [('bg', p.bg), ('surface', p.surface)]) {
           final c = Palette.contrast(g[1], bg);
