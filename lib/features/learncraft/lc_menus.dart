@@ -30,6 +30,7 @@ Future<void> lcSpaceMenu(BuildContext context, LcTrack track, Offset? at, {requi
         LcMenuItem('icon', t('Change icon…'), icon: LcIcons.search),
         LcMenuItem('tags', track.tags.isEmpty ? t('Add tags…') : t('Tags…'), icon: LcIcons.tag),
         LcMenuItem('page', t('New page here'), icon: LcIcons.add),
+        LcMenuItem('canvas', t('New canvas here'), icon: Icons.gesture_rounded),
         const LcMenuItem.divider(),
         LcMenuItem('up', t('Move up'), icon: LcIcons.chevronUp),
         LcMenuItem('down', t('Move down'), icon: LcIcons.chevronDown),
@@ -55,6 +56,8 @@ Future<void> lcSpaceMenu(BuildContext context, LcTrack track, Offset? at, {requi
       await lcEditSpaceTags(context, track);
     case 'page':
       if (await lcRun(context, () => lc.createPage(title: lcFreeTitle(context, t('Untitled')), track: track.id))) onOpen();
+    case 'canvas':
+      if (await lcRun(context, () => lc.createPage(title: lcFreeTitle(context, t('Canvas')), track: track.id, canvas: true))) onOpen();
     case 'up' || 'down' || 'heading' || 'line':
       // Hand-made order only shows in "Your order".
       final prefs = LcSidePrefs(context.read<WorkspaceController>());

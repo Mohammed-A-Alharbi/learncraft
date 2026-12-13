@@ -9,6 +9,7 @@ import 'package:learncraft/features/learncraft/lc_local.dart';
 import 'package:learncraft/features/learncraft/lc_local_memory.dart';
 import 'package:learncraft/features/learncraft/lc_models.dart';
 import 'package:learncraft/features/learncraft/lc_plugin.dart';
+import 'package:learncraft/features/learncraft/plugins/lc_plugin_hear.dart';
 import 'package:learncraft/features/learncraft/plugins/lc_plugin_html.dart';
 import 'package:learncraft/features/learncraft/plugins/lc_plugin_plot.dart';
 import 'package:learncraft/features/learncraft/plugins/lc_plugin_spell.dart';
@@ -75,6 +76,36 @@ void main() {
     expect(w[2].meaning, 'a line of people');
   });
 
+  test('hear words and youglish link', () {
+    expect(lcHearWords('thorough\n\n  I would rather \nThorough'), ['thorough', 'I would rather']);
+    expect(lcHearWebUri('I would rather', 'english', 'uk').toString(), 'https://youglish.com/pronounce/I%20would%20rather/english/uk');
+    expect(lcHearWebUri('a/b', 'english', '').toString(), 'https://youglish.com/pronounce/a%2Fb/english');
+  });
+
+  testWidgets('hear tab: lists the page\'s words and adds a looked-up word to the page', (tester) async {
+    final doc = LcPageDoc(
+      page: 'p1',
+      blocks: [LcBlock.create(type: LcBlockType.plugin, style: 'hear', text: 'thorough\ncomfortable')],
+    );
+    List<LcBlock>? inserted;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 380,
+            height: 700,
+            child: LcHearPanel(doc: doc, onInsert: (b) => inserted = b),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('On this page'), findsOneWidget);
+    expect(find.text('thorough'), findsOneWidget);
+    expect(find.text('comfortable'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    expect(inserted, isNull);
+  });
+
   group('blocks render', () {
     // Controllers are opened once in a real async zone (widget tests run in
     // fake async, where opening stores never completes).
@@ -91,7 +122,7 @@ void main() {
     });
     tearDownAll(() => LcLocal.debugOpen = null);
 
-    const plugins = <LcPlugin>[LcVoicePlugin(), LcSpellPlugin(), LcPlotPlugin(), LcHtmlPlugin()];
+    const plugins = <LcPlugin>[LcVoicePlugin(), LcSpellPlugin(), LcHearPlugin(), LcPlotPlugin(), LcHtmlPlugin()];
 
     for (final readOnly in [true, false]) {
       for (final plugin in plugins) {
@@ -105,6 +136,7 @@ void main() {
           expect(block.type, LcBlockType.plugin);
           expect(block.style, plugin.id);
           if (plugin.id == 'spell') block = block.copyWith(text: 'rhythm :: a beat\nqueue :: a line');
+          if (plugin.id == 'hear') block = block.copyWith(text: 'thorough\ncomfortable');
           const page = LcPage(id: 'p1', title: 'Page');
           LcBlock? changed;
           await tester.pumpWidget(

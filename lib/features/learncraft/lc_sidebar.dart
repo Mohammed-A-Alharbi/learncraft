@@ -9,6 +9,7 @@ import 'lc_features.dart';
 import 'lc_menus.dart';
 import 'lc_models.dart';
 import 'lc_sheets.dart';
+import 'lc_sources.dart' show lcOpenSource, lcSourceIcon;
 import 'lc_space_icon.dart';
 import 'lc_store.dart';
 import 'lc_text.dart';
@@ -57,6 +58,23 @@ class LcSidePrefs {
   bool get pages => _w.preferences.getBool('lc.side.pages') ?? true;
   set pages(bool v) => _w.preferences.setBool('lc.side.pages', v);
   String get sort => _w.preferences.getString('lc.side.sort') ?? 'manual';
+
+  /// Your order of the places at the top (their kinds); new ones go last.
+  List<String> get order => _w.preferences.getStringList('lc.side.order') ?? const [];
+  set order(List<String> v) => _w.preferences.setStringList('lc.side.order', v);
+
+  /// [all] in your order.
+  List<LcDestination> ordered(Iterable<LcDestination> all) {
+    final rank = {for (final (i, k) in order.indexed) k: i};
+    final list = all.toList();
+    final base = {for (final (i, d) in list.indexed) d.kind: i};
+    return list..sort((a, b) => (rank[a.kind] ?? 1000 + base[a.kind]!).compareTo(rank[b.kind] ?? 1000 + base[b.kind]!));
+  }
+
+  /// What is unfolded in the tree: `t:<space>`, `m:<module>`, and a
+  /// space's `s:` (sources) and `q:` (open questions) folders.
+  Set<String> get open => (_w.preferences.getStringList('lc.side.open') ?? const []).toSet();
+  set open(Set<String> v) => _w.preferences.setStringList('lc.side.open', v.toList());
   set sort(String v) => _w.preferences.setString('lc.side.sort', v);
   List<String> get pins => _w.preferences.getStringList('lc.pins') ?? const [];
 
@@ -176,8 +194,90 @@ class LcSidebar extends StatefulWidget {
 }
 
 class _LcSidebarState extends State<LcSidebar> {
-  final _openModules = <String>{};
+  /// Unfolded spaces, modules and folders (see [LcSidePrefs.open]).
+  late final Set<String> _open = _prefs.open;
   final _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _reveal();
+  }
+
+  @override
+  void didUpdateWidget(LcSidebar old) {
+    super.didUpdateWidget(old);
+    if (old.currentTrack != widget.currentTrack || old.id != widget.id || old.kind != widget.kind) _reveal();
+  }
+
+  /// Unfolds the space you went to and the module of the page you opened.
+  void _reveal() {
+    final w = context.read<WorkspaceController>();
+    final add = <String>{if (widget.currentTrack != null) 't:${widget.currentTrack}', if (widget.kind == 'page' && w.lcPage(widget.id)?.module != null) 'm:${w.lcPage(widget.id)!.module}'};
+    if (add.every(_open.contains)) return;
+    _open.addAll(add);
+    _prefs.open = _open;
+  }
+
+  bool _isOpen(String key) => _open.contains(key);
+  void _toggle(String key) {
+    _set(() => _open.contains(key) ? _open.remove(key) : _open.add(key));
+    _prefs.open = _open;
+  }
+
+  /// A place at the top (Library, Graph…): drag it to reorder, right-click
+  /// to hide it or move it.
+  Widget _place(LcDestination d, List<LcDestination> all) {
+    final row = _Row(icon: d.icon, label: d.label, selected: widget.kind == d.kind, badge: d.badge, onTap: () => widget.onGo(d.kind), onSecondary: (at) => _placeMenu(d, all, at));
+    return _Drop<LcDestination>(
+      key: ValueKey('drop-place-${d.kind}'),
+      accept: (x) => x.kind != d.kind,
+      onDrop: (x) => _movePlace(all, x.kind, before: d.kind),
+      child: _DragSource<LcDestination>(data: d, label: d.label, icon: d.icon, onStart: () => _dragStart(LcDestination), onEnd: _dragEnd, onTouchMenu: () => _placeMenu(d, all, null), child: row),
+    );
+  }
+
+  /// Puts place [kind] just before [before] (or [by] steps along).
+  void _movePlace(List<LcDestination> all, String kind, {String? before, int by = 0}) {
+    _dragEnd();
+    final kinds = [for (final d in all) d.kind];
+    final from = kinds.indexOf(kind);
+    if (from < 0) return;
+    kinds.removeAt(from);
+    var to = before != null ? kinds.indexOf(before) : from + by;
+    to = to.clamp(0, kinds.length);
+    kinds.insert(to, kind);
+    _set(() => _prefs.order = kinds);
+  }
+
+  Future<void> _placeMenu(LcDestination d, List<LcDestination> all, Offset? at) async {
+    final t = LcText.read(context);
+    final i = all.indexWhere((x) => x.kind == d.kind);
+    final choice = await showContextMenu(
+      context,
+      at: at,
+      title: d.label,
+      items: [
+        LcMenuItem('up', t('Move up'), icon: LcIcons.chevronUp, enabled: i > 0),
+        LcMenuItem('down', t('Move down'), icon: LcIcons.chevronDown, enabled: i < all.length - 1),
+        if (d.optional) ...[const LcMenuItem.divider(), LcMenuItem('hide', t('Hide from the sidebar'), icon: Icons.visibility_off_outlined)],
+      ],
+    );
+    if (choice == null || !mounted) return;
+    switch (choice) {
+      case 'up' || 'down':
+        _movePlace(all, d.kind, by: choice == 'up' ? -1 : 1);
+      case 'hide':
+        _set(() => _prefs.hidden = {..._prefs.hidden, d.kind});
+        lcSay(context, t('Hidden. Bring it back from the sidebar settings (the sliders button).'));
+    }
+  }
+
+  /// Folds every space, module and folder (the status groups stay).
+  void _collapseAll() {
+    _set(_open.clear);
+    _prefs.open = _open;
+  }
 
   /// What is being dragged in the tree: a space shows the status bar.
   Type? _dragging;
@@ -502,7 +602,7 @@ class _LcSidebarState extends State<LcSidebar> {
     final p = context.palette;
     final w = context.watch<WorkspaceController>();
     final hidden = _prefs.hidden;
-    final dests = lcDestinations(context, companion: widget.companion).where((d) => !d.optional || !hidden.contains(d.kind));
+    final dests = _prefs.ordered(lcDestinations(context, companion: widget.companion).where((d) => !d.optional || !hidden.contains(d.kind)));
     Widget icon(IconData icon, String tip, VoidCallback onTap, {bool selected = false, int badge = 0, Widget? child}) => Tooltip(
       message: tip,
       preferBelow: false,
@@ -586,7 +686,7 @@ class _LcSidebarState extends State<LcSidebar> {
     final p = context.palette;
     final prefs = _prefs;
     final hidden = prefs.hidden;
-    final dests = lcDestinations(context, companion: widget.companion);
+    final dests = prefs.ordered(lcDestinations(context, companion: widget.companion));
     final pins = [for (final id in prefs.pins) ?w.lcPage(id)];
     final loose = w.lcPages.where((x) => x.track == null && x.daily == null).toList();
 
@@ -670,7 +770,8 @@ class _LcSidebarState extends State<LcSidebar> {
               padding: EdgeInsets.fromLTRB(K.s12, 0, K.s12, navClearance(context) + K.s18),
               children: [
                 for (final d in dests)
-                  if (!d.optional || !hidden.contains(d.kind)) _Row(icon: d.icon, label: d.label, selected: widget.kind == d.kind, badge: d.badge, onTap: () => widget.onGo(d.kind)),
+                  if (!d.optional || !hidden.contains(d.kind)) _place(d, dests),
+                _SideDivider(),
                 if (pins.isNotEmpty) ...[
                   label(t('PINNED')),
                   for (final x in pins)
@@ -686,6 +787,12 @@ class _LcSidebarState extends State<LcSidebar> {
                 label(
                   t('SPACES'),
                   trailing: [
+                    IconButton(
+                      key: const ValueKey('side-collapse-all'),
+                      tooltip: t('Collapse all'),
+                      icon: Icon(Icons.unfold_less_rounded, size: 18, color: p.mute),
+                      onPressed: _open.isEmpty ? null : _collapseAll,
+                    ),
                     PopupMenuButton<String>(
                       tooltip: t('Sort spaces'),
                       color: p.surface,
@@ -789,6 +896,7 @@ class _LcSidebarState extends State<LcSidebar> {
                           if (x is LcTrack) ..._space(x) else _mark(x as LcSideMark),
                       ],
                     ),
+                _SideDivider(),
                 ..._tagGroups(label),
                 if (prefs.loose && loose.isNotEmpty)
                   LcFold(
@@ -843,13 +951,16 @@ class _LcSidebarState extends State<LcSidebar> {
     final w = context.read<WorkspaceController>();
     final p = context.palette;
     final t = LcText.of(context);
-    final open = widget.currentTrack == tr.id;
+    final open = _prefs.pages && _isOpen('t:${tr.id}');
     final edit = context.read<LcController>().authoring;
     final spaceRow = _Row(
       label: tr.name,
       selected: widget.kind == 'track' && widget.id == tr.id,
       leading: LcSpaceMark(track: tr),
-      trailing: Text('${w.lcPagesOf(tr.id).length}', style: TextStyle(color: p.mute, fontSize: 12)),
+      trailing: _Count(
+        w.lcPagesOf(tr.id).length,
+        twisty: _prefs.pages ? _Twisty(key: ValueKey('twisty-t:${tr.id}'), open: open, onTap: () => _toggle('t:${tr.id}')) : null,
+      ),
       onTap: () => widget.onGo('track', tr.id),
       onSecondary: (pos) => _spaceMenu(tr, pos),
       longPress: !edit,
@@ -880,67 +991,119 @@ class _LcSidebarState extends State<LcSidebar> {
           ),
         ),
     ];
-    if (!open || !_prefs.pages) return rows;
-    Widget page(LcPage x, double inset) => Padding(
-      padding: EdgeInsetsDirectional.only(start: inset),
-      child: _pageRow(
-        x,
-        _Row(
-          label: x.title,
-          dense: true,
-          selected: widget.kind == 'page' && widget.id == x.id,
-          leading: _ConfidenceDot(level: x.confidence),
-          onTap: () => widget.onGo('page', x.id),
-          onSecondary: (pos) => _pageMenu(x, pos),
-          longPress: !edit,
-        ),
+    if (!open) return rows;
+    Widget page(LcPage x) => _pageRow(
+      x,
+      _Row(
+        label: x.title,
+        dense: true,
+        selected: widget.kind == 'page' && widget.id == x.id,
+        leading: _ConfidenceDot(level: x.confidence, canvas: x.isCanvas),
+        onTap: () => widget.onGo('page', x.id),
+        onSecondary: (pos) => _pageMenu(x, pos),
+        longPress: !edit,
       ),
     );
+    // A folder in the tree: its row, then its items under a guide line.
+    Widget folder(String key, IconData icon, String label, int count, List<Widget> children, {IconData? openIcon, Widget Function(Widget row)? wrap}) {
+      final unfolded = _isOpen(key);
+      final row = _Row(
+        label: label,
+        dense: true,
+        leading: Icon(unfolded ? openIcon ?? icon : icon, size: 16, color: p.mute),
+        trailing: _Count(count, twisty: _Twisty(open: unfolded)),
+        onTap: () => _toggle(key),
+      );
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          wrap?.call(row) ?? row,
+          if (unfolded && children.isNotEmpty) _Branch(children: children),
+        ],
+      );
+    }
+
+    final items = <Widget>[];
     for (final m in w.lcModulesOf(tr.id)) {
       final pages = w.lcPagesOf(tr.id, module: m.id);
-      final expanded = _openModules.contains(m.id) || pages.any((x) => x.id == widget.id);
-      final moduleRow = _Row(
-        label: m.name,
-        dense: true,
-        muted: true,
-        leading: Icon(expanded ? LcIcons.chevronDown : Icons.chevron_right_rounded, size: 16, color: p.mute),
-        trailing: Text('${pages.length}', style: TextStyle(color: p.mute, fontSize: 11.5)),
-        onTap: () => _set(() => expanded ? _openModules.remove(m.id) : _openModules.add(m.id)),
-      );
-      rows.add(
-        Padding(
-          padding: const EdgeInsetsDirectional.only(start: K.s14),
-          child: !edit
-              ? moduleRow
-              : _Drop<LcPage>(
+      items.add(
+        folder(
+          'm:${m.id}',
+          LcIcons.folder,
+          m.name,
+          pages.length,
+          [for (final x in pages) page(x)],
+          openIcon: Icons.folder_open_outlined,
+          wrap: !edit
+              ? null
+              : (row) => _Drop<LcPage>(
                   key: ValueKey('drop-module-${m.id}'),
                   onDrop: (x) {
-                    _openModules.add(m.id);
+                    _open.add('m:${m.id}');
+                    _prefs.open = _open;
                     _movePage(x, track: m.track, module: m.id);
                   },
                   accept: (x) => x.module != m.id,
-                  child: moduleRow,
+                  child: row,
                 ),
         ),
       );
-      if (expanded) {
-        for (final x in pages) {
-          rows.add(page(x, K.s32));
-        }
-      }
     }
-    final loose = w.lcPagesOf(tr.id).where((x) => x.module == null);
-    for (final x in loose) {
-      rows.add(page(x, K.s14));
+    for (final x in w.lcPagesOf(tr.id).where((x) => x.module == null)) {
+      items.add(page(x));
     }
     if (w.lcPagesOf(tr.id).isEmpty) {
-      rows.add(
+      items.add(
         Padding(
-          padding: const EdgeInsetsDirectional.only(start: K.s32, bottom: K.s6),
+          padding: const EdgeInsetsDirectional.only(start: K.s12, top: 4, bottom: 6),
           child: Text(t('No pages yet'), style: TextStyle(color: p.mute, fontSize: 12.5)),
         ),
       );
     }
+    final sources = w.lcSources.where((s) => s.track == tr.id).toList();
+    if (sources.isNotEmpty) {
+      items.add(
+        folder('s:${tr.id}', LcIcons.link, t('Sources'), sources.length, [
+          for (final s in sources)
+            _Row(
+              label: s.title.isEmpty ? s.host : s.title,
+              dense: true,
+              selected: widget.kind == 'pdf' && widget.id == s.id,
+              leading: Icon(lcSourceIcon(s), size: 15, color: p.mute),
+              onTap: () async {
+                final ok = await lcOpenSource(context, s, onOpenPdf: (id) => widget.onGo('pdf', id));
+                if (!ok) widget.onGo('track', tr.id);
+              },
+            ),
+        ]),
+      );
+    }
+    final questions = w.lcQuestions.where((q) => q.track == tr.id && q.open).toList();
+    if (questions.isNotEmpty) {
+      items.add(
+        folder('q:${tr.id}', LcIcons.quiz, t('Open questions'), questions.length, [
+          for (final q in questions)
+            _Row(
+              label: q.text,
+              dense: true,
+              leading: Icon(Icons.help_outline_rounded, size: 15, color: p.mute),
+              onTap: () => q.page != null && w.lcPage(q.page) != null ? widget.onGo('page', q.page) : widget.onGo('track', tr.id),
+            ),
+        ]),
+      );
+    }
+    if (tr.plugins.contains('aimate') && context.read<LcController>().local != null) {
+      items.add(
+        _Row(
+          label: t('AI chats'),
+          dense: true,
+          selected: widget.kind == 'chats' && widget.id == tr.id,
+          leading: Icon(Icons.smart_toy_outlined, size: 16, color: p.mute),
+          onTap: () => widget.onGo('chats', tr.id),
+        ),
+      );
+    }
+    rows.add(_Branch(children: items));
     return rows;
   }
 
@@ -952,7 +1115,15 @@ class _LcSidebarState extends State<LcSidebar> {
       key: ValueKey('drop-page-${x.id}'),
       onDrop: (moved) => _movePage(moved, track: x.track, module: x.module, before: x),
       accept: (moved) => moved.id != x.id,
-      child: _DragSource<LcPage>(data: x, label: x.title, icon: LcIcons.notes, onStart: () => _dragStart(LcPage), onEnd: _dragEnd, onTouchMenu: () => _pageMenu(x, null), child: row),
+      child: _DragSource<LcPage>(
+        data: x,
+        label: x.title,
+        icon: x.isCanvas ? Icons.gesture_rounded : LcIcons.notes,
+        onStart: () => _dragStart(LcPage),
+        onEnd: _dragEnd,
+        onTouchMenu: () => _pageMenu(x, null),
+        child: row,
+      ),
     );
   }
 
@@ -964,14 +1135,89 @@ class _LcSidebarState extends State<LcSidebar> {
   }
 }
 
-/// Small coloured dot for a page's confidence (nothing when unrated).
-class _ConfidenceDot extends StatelessWidget {
-  const _ConfidenceDot({required this.level});
-  final int level;
+/// The items under an unfolded space or folder, behind a thin guide line
+/// that starts under the parent's icon.
+class _Branch extends StatelessWidget {
+  const _Branch({required this.children});
+  final List<Widget> children;
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    if (level == 0) return Icon(LcIcons.notes, size: 15, color: p.mute);
+    return Container(
+      margin: const EdgeInsetsDirectional.only(start: 21, top: 1, bottom: 4),
+      padding: const EdgeInsetsDirectional.only(start: 4),
+      decoration: BoxDecoration(
+        border: BorderDirectional(start: BorderSide(color: p.line)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+    );
+  }
+}
+
+/// A row's count, then its fold arrow (if it folds).
+/// A thin line between the sidebar's sections.
+class _SideDivider extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: K.s6, vertical: K.s12),
+    child: Divider(height: 1, thickness: 1, color: context.palette.line),
+  );
+}
+
+class _Count extends StatelessWidget {
+  const _Count(this.n, {this.twisty});
+  final int n;
+  final Widget? twisty;
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (n > 0) Text('$n', style: TextStyle(color: p.mute, fontSize: 11.5)),
+        if (twisty != null) ...[const SizedBox(width: 4), twisty!],
+      ],
+    );
+  }
+}
+
+/// The fold arrow of a tree row: points right when folded, down when open.
+/// With [onTap] it folds on its own, without the row's tap.
+class _Twisty extends StatelessWidget {
+  const _Twisty({super.key, required this.open, this.onTap});
+  final bool open;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final icon = AnimatedRotation(
+      turns: open ? .25 : 0,
+      duration: K.press,
+      child: Icon(Icons.chevron_right_rounded, size: 16, color: p.mute),
+    );
+    if (onTap == null) return icon;
+    final t = LcText.of(context);
+    return Tooltip(
+      message: open ? t('Collapse') : t('Expand'),
+      waitDuration: const Duration(milliseconds: 600),
+      child: InkResponse(
+        onTap: onTap,
+        radius: 14,
+        child: Padding(padding: const EdgeInsets.all(2), child: icon),
+      ),
+    );
+  }
+}
+
+/// Small coloured dot for a page's confidence (nothing when unrated).
+class _ConfidenceDot extends StatelessWidget {
+  const _ConfidenceDot({required this.level, this.canvas = false});
+  final int level;
+  final bool canvas;
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    if (level == 0 || canvas) return Icon(canvas ? Icons.gesture_rounded : LcIcons.notes, size: 15, color: p.mute);
     final c = lcConfidenceColor(p, level);
     return Tooltip(
       message: lcConfidenceName(LcText.of(context), level),
@@ -986,24 +1232,12 @@ class _ConfidenceDot extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({
-    required this.label,
-    required this.onTap,
-    this.icon,
-    this.leading,
-    this.trailing,
-    this.badge = 0,
-    this.selected = false,
-    this.dense = false,
-    this.muted = false,
-    this.onSecondary,
-    this.longPress = true,
-  });
+  const _Row({required this.label, required this.onTap, this.icon, this.leading, this.trailing, this.badge = 0, this.selected = false, this.dense = false, this.onSecondary, this.longPress = true});
   final String label;
   final IconData? icon;
   final Widget? leading, trailing;
   final int badge;
-  final bool selected, dense, muted;
+  final bool selected, dense;
   final VoidCallback onTap;
   final ValueChanged<Offset?>? onSecondary;
   final bool longPress;
@@ -1034,7 +1268,7 @@ class _Row extends StatelessWidget {
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: muted ? p.mute : p.ink, fontSize: dense ? 13 : 14, fontWeight: selected ? FontWeight.w600 : FontWeight.w500),
+                      style: TextStyle(color: p.ink, fontSize: dense ? 13 : 14, fontWeight: selected ? FontWeight.w600 : FontWeight.w500),
                     ),
                   ),
                   ?trailing,
@@ -1232,6 +1466,8 @@ class _CustomizeMenu extends StatelessWidget {
           prefs.pages = !prefs.pages;
         } else if (v == 'loose') {
           prefs.loose = !prefs.loose;
+        } else if (v == 'reset-order') {
+          prefs.order = const [];
         } else {
           final next = {...hidden};
           next.contains(v) ? next.remove(v) : next.add(v);
@@ -1250,8 +1486,10 @@ class _CustomizeMenu extends StatelessWidget {
         ),
         for (final d in destinations.where((d) => d.optional)) CheckedPopupMenuItem(value: d.kind, checked: !hidden.contains(d.kind), child: Text(d.label)),
         const PopupMenuDivider(),
-        CheckedPopupMenuItem(value: 'pages', checked: prefs.pages, child: Text(t('Pages under the open space'))),
+        CheckedPopupMenuItem(value: 'pages', checked: prefs.pages, child: Text(t('Pages under spaces'))),
         CheckedPopupMenuItem(value: 'loose', checked: prefs.loose, child: Text(t('Loose pages'))),
+        const PopupMenuDivider(),
+        PopupMenuItem(value: 'reset-order', enabled: prefs.order.isNotEmpty, child: Text(t('Reset the order of places'))),
       ],
     );
   }

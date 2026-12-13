@@ -194,7 +194,10 @@ class LcTrackView extends StatelessWidget {
         Row(
           children: [
             Expanded(child: SectionLabel(modules.isEmpty ? t('Pages · {n}', {'n': loose.length}) : t('Other pages · {n}', {'n': loose.length}))),
-            if (edit) TextButton.icon(onPressed: () => _newPage(context, track, null), icon: const Icon(LcIcons.add), label: Text(t('Page'))),
+            if (edit) ...[
+              TextButton.icon(key: const ValueKey('new-canvas'), onPressed: () => _newPage(context, track, null, canvas: true), icon: const Icon(Icons.gesture_rounded), label: Text(t('Canvas'))),
+              TextButton.icon(onPressed: () => _newPage(context, track, null), icon: const Icon(LcIcons.add), label: Text(t('Page'))),
+            ],
           ],
         ),
         LcPageDropZone(
@@ -237,13 +240,13 @@ class LcTrackView extends StatelessWidget {
     builder: (context) => Text(s, style: TextStyle(color: context.palette.mute, fontSize: 13)),
   );
 
-  Future<void> _newPage(BuildContext context, LcTrack track, LcModule? module) async {
+  Future<void> _newPage(BuildContext context, LcTrack track, LcModule? module, {bool canvas = false}) async {
     final lc = context.read<LcController>();
     final t = LcText.read(context);
-    final title = await lcPrompt(context, title: t('New page'), label: t('Page title'), icon: LcIcons.edit);
+    final title = await lcPrompt(context, title: canvas ? t('New canvas') : t('New page'), label: canvas ? t('Canvas title') : t('Page title'), icon: canvas ? Icons.gesture_rounded : LcIcons.edit);
     if (title == null || !context.mounted) return;
     LcPage? page;
-    final ok = await lcRun(context, () async => page = await lc.createPage(title: title, track: track.id, module: module?.id));
+    final ok = await lcRun(context, () async => page = await lc.createPage(title: title, track: track.id, module: module?.id, canvas: canvas));
     if (ok && page != null) onOpenPage(page!.id);
   }
 
@@ -538,7 +541,7 @@ class LcPageTile extends StatelessWidget {
               padding: const EdgeInsetsDirectional.only(end: K.s6),
               child: Icon(Icons.drag_indicator_rounded, size: 18, color: p.mute.withAlpha(140)),
             ),
-          Icon(LcIcons.notes, size: 18, color: p.mute),
+          Icon(page.isCanvas ? Icons.gesture_rounded : LcIcons.notes, size: 18, color: p.mute),
           const SizedBox(width: K.s12),
           Expanded(
             child: Column(

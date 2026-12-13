@@ -7,6 +7,7 @@ import 'lc_plugin.dart';
 import 'lc_plugin_form.dart';
 import 'lc_store.dart';
 import 'lc_text.dart';
+import 'plugins/lc_plugin_hear.dart';
 import 'plugins/lc_plugin_html.dart';
 import 'plugins/lc_plugin_plot.dart';
 import 'plugins/lc_plugin_spell.dart';
@@ -18,7 +19,7 @@ export 'lc_plugin_form.dart';
 
 /// Plugins that ship with the app (written in Dart). Plugins you make are
 /// JSON definitions synced with your data: see [lcAllPlugins].
-const List<LcPlugin> lcPluginRegistry = [LcCerPlugin(), LcFeynmanPlugin(), LcPlotPlugin(), LcHtmlPlugin(), LcSpellPlugin(), LcVoicePlugin(), LcAiMatePlugin()];
+const List<LcPlugin> lcPluginRegistry = [LcCerPlugin(), LcFeynmanPlugin(), LcPlotPlugin(), LcHtmlPlugin(), LcSpellPlugin(), LcHearPlugin(), LcVoicePlugin(), LcAiMatePlugin()];
 
 /// Every plugin: built in first, then yours (a definition can't take a
 /// built-in plugin's id).

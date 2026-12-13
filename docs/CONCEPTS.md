@@ -24,7 +24,7 @@ Code: `lib/vault/` (`VaultManager`, `VaultFs` and its folder, browser and memory
 
 ### Space
 
-What you are learning: a course, a certificate, a learning path or a curiosity. A space has a name, an optional provider (for example *Coursera*), a status (*planned*, *active*, *paused*, *done*, *archived*), an optional target date, tags, an icon, a theme of its own, and the plugins it uses. The library groups spaces by status.
+What you are learning: a course, a certificate, a learning path or a curiosity. A space has a name, an optional provider (for example *Coursera*), a status (*planned*, *active*, *paused*, *done*, *archived*), an optional target date, tags, an icon, and the plugins it uses. The library groups spaces by status.
 
 The **icon** comes from a library of about 2,000 line icons (Lucide). Pick it in *Edit space* or from the space's menu (*Change icon…*): type a word such as *math*, *curve* or *music*, or tap a topic. It shows in the sidebar, the space header and lists; without one, the space shows its kind's icon. The library is built by `tool/icons/build_space_icons.py` and lives in `assets/icons/space_icons.json` with the font `assets/fonts/Lucide.ttf`.
 
@@ -44,6 +44,21 @@ A note. A page has a title (unique in the vault, so `[[links]]` find it), a lang
 - `content/<id>.json`: the blocks.
 
 `LcPage`, `LcPageDoc`.
+
+### Canvas
+
+An endless board in a space, for drawing and for laying out pages: make one with **Canvas** on a space's page (next to *Page*) or *New canvas here* in a space's right-click menu. A canvas is a kind of page (`LcPage.kind == 'canvas'`), so it sits in modules, the sidebar tree, the Library table (*Type: Canvas*), search and backups like any page.
+
+- **Tools** (the bar at the top; keys in brackets): select (V), move the view (H), draw (P), rectangle (R), ellipse (O), diamond (D), arrow (A), line (L), text (T), note (N), eraser (E), and **page card** (G).
+- **Pages on the canvas:** drag pages from the sidebar onto it, or press G and pick one (or type a new title to make one). A card shows the page's title, space and first lines; double-click it to open the page. Its confidence shows as a dot.
+- **Linking:** draw an arrow from one thing to another and it stays tied to both as they move. A canvas links to every page card on it and to `[[links]]` in its text, so those pages list the canvas under *Linked here*. `#tags` in its text tag it.
+- **Moving around:** scroll or drag with two fingers to pan, Ctrl+scroll or pinch to zoom, hold Space or use the middle button to drag the view. *Show everything* (Shift+1) fits the drawing.
+- **Editing:** double-click an empty spot to write, double-click a note or shape to edit its text. Drag a corner to resize (Shift keeps proportions), drag an arrow's end onto something to tie it. Ctrl+Z / Ctrl+Y undo and redo, Ctrl+D duplicates, Ctrl+A selects all, Delete removes, the arrow keys nudge (Shift for more). Right-click for more.
+- **Pictures:** Ctrl+V pastes a copied picture (or picture files copied in the file manager), or drag picture files onto the canvas; a notice shows while they are added. Pictures are stored once in the vault's `files/` and resize keeping their shape.
+- **Copy and paste:** Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste anything selected, also into another canvas (arrows between copied things stay tied). Copying text also puts it on the clipboard for pages and other apps; pasting plain text makes a text item.
+- **Colours** are names (*ink*, *red*, *blue*…) that each theme draws in its own readable shade, so a drawing works in light and dark.
+
+The drawing is stored in the page's content file under `canvas` (see [VAULT.md](VAULT.md#page-content)). `LcCanvasView`, `CvEl` in `lc_canvas.dart`.
 
 ### Block
 
@@ -120,6 +135,7 @@ A block that belongs to a plugin. It stores its plugin's id and its values in th
 | Plot | Functions of *x* and points, drawn as a graph. |
 | HTML | A small HTML, CSS and JavaScript program, shown live in the page (Windows) or opened in the browser. |
 | Spelling | A `word :: meaning` list with a practice mode. |
+| Hear it said | A **Hear** tab beside Questions on every page of the space (type a word, hear it; the page's Hear words and your recent ones are a tap away; add a word to the page), plus a `/hear` block of words or phrases you tap to hear real people say them in YouTube clips, with captions, replay and speed (YouGlish widget; needs internet; plays in the page on Windows, opens youglish.com elsewhere). |
 | Voice note | A recording, kept as a file in the vault. |
 | AI mate | A chat about the page, beside it (see [AI helpers](#ai-helpers)). |
 
@@ -163,6 +179,10 @@ Describe a topic (level, language, number of modules and pages, sources to use).
 
 The vault's places (Library, Open questions, Graph, Progress, Plugins, AI Companion, Settings), then your spaces with their modules and pages as a tree, and pages you pinned. Drag pages onto a module, a space, another page (to sit above it) or *Loose pages*; drag a space onto a status (Planned, Active, Paused, Done, Archived; they appear while you drag), a status group or another space. Dropping a space or a heading on another space puts it just above, and switches the sort to *Your order*. Right-click a space for *Move up* and *Move down* (keyboard: the menu key or Shift+F10).
 
+**The tree** folds like a file tree: the arrow beside a space unfolds it without opening it, showing its modules (each unfolds to its pages), its other pages, and folders for its *Sources* and *Open questions* (plus *AI chats* when the space has AI mate). Opening a space or a page unfolds the way to it. **Collapse all** (next to *Spaces*) folds every space, module and folder. What is unfolded is remembered on this device (`LcSidePrefs.open`).
+
+**The places at the top** (Library, Graph…) drag into any order; right-click one for *Move up*, *Move down* or *Hide from the sidebar*. Bring hidden ones back, or reset the order, from the sidebar settings (the sliders button).
+
 **Headings and dividers** organise the spaces in a status group: add them with **+** next to *Spaces*, from a group's right-click menu, or with *Add a heading above* / *Add a divider above* on a space. They drag like spaces and have their own menu (rename, turn into a divider or heading, move, delete). They are saved in the vault under `sidebar/` (`LcSideMark`) and share one order with the spaces; they show only when the sort is *Your order*.
 
 **Tags** group spaces across statuses ("Exams", "Weekend"). A space can have any number; set them in *Edit space*, with *Tags…* in a space's right-click menu, or by dropping a space on a tag in the sidebar. Below the status groups, the **Tags** section lists one folded group per tag and *No tag* for spaces without one. **+** next to *Tags* makes a new tag and picks its spaces; right-click a tag to choose its spaces, rename it (merging with an existing tag of that name) or delete it (the spaces stay). Space tags are saved on the space (`LcTrack.tags`) and join the app's tag suggestions.
@@ -177,7 +197,7 @@ Back (or **Switch vault** on the home screen), the current space, search, text s
 
 | View | Shows |
 |---|---|
-| Library | Your spaces by status, open questions, recent pages |
+| Library | Your spaces as cards by status, or a **table** of every space and page (switch at the top right of *Spaces*); open questions, recent pages |
 | Space | The space's modules, pages, sources and questions |
 | Page | The editor, with connections and questions beside it |
 | Open questions | Every question, open and answered |
@@ -187,9 +207,13 @@ Back (or **Switch vault** on the home screen), the current space, search, text s
 | AI Companion | Requests, running builds and the inbox |
 | Settings & backup | Vault, language, text, themes, imports, backups |
 
+### Library table
+
+Every space and page as rows of a table (`LcLibraryTable`, `lc_library_table.dart`). *Type* says *Space* or *Page*; other columns: Space, Module, Status, Kind, Provider, Tags, Pages, Progress, Confidence, Words, Target date, Last edited, Created. Filter with *All*, *Spaces* or *Pages*. Click a header to sort (again for descending), drag a header onto another to move it, drag a header's right edge to resize (double-click it for the default width), right-click a header to sort or hide it, and **+** at the end adds a hidden column back or resets them. Click a row to open it; right-click for its menu. Columns, widths, sort and filter are kept on this device.
+
 ### Theme
 
-The look of the app or of one space. *Same as app* follows the system's light or dark mode; the others are fixed: Paper, Linen, Sunrise, Tide, Studio, Sky, Sage and Fern (light), and Graphite, Midnight and Ember (dark). A space can have its own theme, so a dark space can sit in a light app. See [DESIGN.md](DESIGN.md#themes).
+The look of the whole app, chosen in *Settings → Look*: Light, Soft light, Soft dark or Dark, or a theme of your own written as JSON (the **+** tile; *Copy for AI* gives the rules to an AI). Every theme keeps text clearly readable. See [DESIGN.md](DESIGN.md#themes).
 
 ### Context menu
 

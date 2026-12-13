@@ -2,7 +2,7 @@
 
 Back to [docs](README.md) · Concepts: [CONCEPTS.md](CONCEPTS.md#plugins)
 
-Code: `lc_plugin.dart` (contract), `lc_plugins.dart` (registry, CER, Feynman), `lc_plugin_def.dart` (JSON definition), `lc_plugin_form.dart` (`LcFormPlugin`), `lc_plugins_view.dart` (Plugins page), `plugins/` (HTML, plot, spell, voice), `lc_ai_mate.dart` (AI mate).
+Code: `lc_plugin.dart` (contract), `lc_plugins.dart` (registry, CER, Feynman), `lc_plugin_def.dart` (JSON definition), `lc_plugin_form.dart` (`LcFormPlugin`), `lc_plugins_view.dart` (Plugins page), `plugins/` (HTML, plot, spell, hear, voice), `lc_ai_mate.dart` (AI mate).
 
 ## Built-in plugins (`lcPluginRegistry`)
 
@@ -13,6 +13,7 @@ Code: `lc_plugin.dart` (contract), `lc_plugins.dart` (registry, CER, Feynman), `
 | `plot` | `LcPlotPlugin` (`plugins/lc_plugin_plot.dart`) | plugin block; functions of x and points, drawn natively |
 | `html` | `LcHtmlPlugin` (`plugins/lc_plugin_html.dart`) | plugin block; HTML/CSS/JS written to `plugins/html/<lcSafeFileName(blockId)>.html`, shown in WebView2 on Windows (`lcCanPreviewWeb`) or opened in the browser elsewhere |
 | `spell` | `LcSpellPlugin` | plugin block; `word :: meaning` list + practice |
+| `hear` | `LcHearPlugin` (`plugins/lc_plugin_hear.dart`) | a *Hear* tab in the page side panel (`LcHearPanel`, also read-only) and a plugin block; words in `text` (one per line), `fields` lang/accent/height. Plays the YouGlish widget in WebView2 on Windows, served from the virtual host `https://learncraft-hear.local/` (a temp folder) because YouTube will not play in a `file:` page; other platforms open youglish.com. The widget is free for non-commercial educational use; commercial or mobile-app use needs YouGlish's permission. |
 | `voice` | `LcVoicePlugin` | plugin block; one recording in `file` (the vault's `files/`) |
 | `aimate` | `LcAiMatePlugin` | adds a tab, no blocks ([AI.md](AI.md)) |
 

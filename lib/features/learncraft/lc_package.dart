@@ -95,6 +95,10 @@ String lcPageMarkdown(LcPage page, LcPageDoc doc, {String Function(LcFileRef)? a
   b
     ..writeln('---')
     ..writeln();
+  // A canvas exports the text written on it.
+  for (final text in lcCanvasTexts(doc.canvas)) {
+    b.writeln('- ${text.replaceAll('\n', ' ')}');
+  }
   for (final block in doc.blocks) {
     final pad = '  ' * block.indent;
     switch (block.type) {
@@ -614,6 +618,7 @@ Future<LcImportResult> lcImport(LcController lc, LcImportPreview preview, {LcImp
     await _importAiTrack(lc, files, asset, records, result, intoTrack: mode == LcImportMode.mergeInto ? intoTrack : null);
   } else {
     final existingPages = {for (final p in w.lcPages) p.id: p};
+    final exported = {for (final j in _list(files, 'pages.json')) j['id']};
     for (final j in _list(files, 'tracks.json')) {
       final t = LcTrack.fromJson({...j, 'id': id(j['id'] as String)});
       if (mode == LcImportMode.mergeInto && intoTrack != null) {
@@ -642,7 +647,20 @@ Future<LcImportResult> lcImport(LcController lc, LcImportPreview preview, {LcImp
       if (!keepIds && w.lcPageByTitle(page.title) != null) {
         page = page.copyWith(title: lc.freeTitle(page.title));
       }
-      if (docRaw != null) docs.add(LcPageDoc.fromJson({...docRaw, 'page': newId}));
+      if (docRaw != null) {
+        // Page cards on a canvas follow the pages to their new ids.
+        final canvas = docRaw['canvas'];
+        if (canvas is Map && canvas['els'] is List) {
+          docRaw['canvas'] = {
+            ...canvas,
+            'els': [
+              for (final e in canvas['els'] as List)
+                if (e is Map && e['page'] is String && exported.contains(e['page'])) {...e, 'page': id(e['page'] as String)} else e,
+            ],
+          };
+        }
+        docs.add(LcPageDoc.fromJson({...docRaw, 'page': newId}));
+      }
       records.add(w.lcPageRecord(page));
       result.pages++;
     }

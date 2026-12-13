@@ -6,6 +6,12 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- Canvas: an endless board in a space for drawing, shapes, notes, text and arrows, with your pages placed on it as cards (drag them from the sidebar). Arrows stay tied to what they connect; the canvas links to its pages. Pan, zoom, undo, and colours that read in every theme. Paste or drop pictures (with a progress notice), and copy, cut and paste items, also between canvases.
+- Library table: every space and page in a table with a Type column; move columns by dragging their headers, resize them from their edges, sort, hide and add columns.
+- Sidebar places (Library, Graph…) drag into any order, and hide from their right-click menu.
+- Themes: four built in (Light, Soft light, Soft dark, Dark) with strong text contrast, plus your own from JSON with rules to copy for an AI. One theme for the whole app; spaces no longer have their own.
+- Sidebar tree: unfold any space from its arrow without opening it; modules unfold to their pages; Sources, Open questions and AI chats sit under their space; *Collapse all* folds everything. Folds are remembered.
+- *Hear it said* plugin: a *Hear* tab beside each page of the spaces that use it, and a `/hear` block; type words or phrases and hear real people say them in YouTube clips found by YouGlish, with captions, replay, next clip, speed, language and accent.
 - Choose where a new vault is created: type a folder path or browse for one.
 - Sidebar drag and drop: move pages between modules and spaces and reorder them; drag spaces to Planned, Active, Paused, Done or Archived.
 - Space groups in the sidebar all fold, Active included (open by default; the others start folded).

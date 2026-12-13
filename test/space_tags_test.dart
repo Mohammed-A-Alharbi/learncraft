@@ -34,7 +34,7 @@ void main() {
     tearDown(() => LcLocal.debugOpen = null);
 
     Future<(WorkspaceController, LcController)> open(WidgetTester tester) async {
-      final w = await pumpApp(tester, const Size(1440, 900));
+      final w = await pumpApp(tester, const Size(1440, 1100));
       final lc = tester.element(find.byType(LcSidebar)).read<LcController>();
       await drive(tester, () async {
         for (final n in ['Algebra', 'Biology', 'Chemistry']) {

@@ -254,7 +254,8 @@ class _TrackEditorState extends State<_TrackEditor> {
   late LcTrackType _type = widget.track?.type ?? LcTrackType.course;
   late LcTrackStatus _status = widget.track?.status ?? LcTrackStatus.active;
   late String _lang = widget.track?.lang ?? (LcText.read(context).ar ? 'ar' : 'en');
-  late String _theme = widget.track?.theme ?? '';
+  // Themes are app-wide now (Settings); a space keeps any old value unused.
+  late final String _theme = widget.track?.theme ?? '';
   late DateTime? _target = widget.track?.target;
   // No colour choice in the editor; a space keeps the tone it has (new: 1).
   late final int _tone = widget.track?.tone ?? 1;
@@ -427,9 +428,6 @@ class _TrackEditorState extends State<_TrackEditor> {
             SoftPill(label: 'English', tooltip: 'English', selected: _lang == 'en', gradient: p.gradients[1], onTap: () => setState(() => _lang = 'en')),
           ],
         ),
-        const SizedBox(height: K.s14),
-        SectionLabel(t('Space theme')),
-        LcThemePicker(value: _theme, includeDefault: true, onPick: (v) => setState(() => _theme = v)),
       ],
     );
   }
@@ -441,72 +439,307 @@ class LcThemePicker extends StatelessWidget {
   final String value;
   final ValueChanged<String> onPick;
   final bool includeDefault;
+
+  /// Saves your themes (JSON definitions) in the vault's settings.
+  static Future<void> _saveThemes(BuildContext context, List<String> themes) async {
+    final w = context.read<WorkspaceController>();
+    lcSetCustomThemes(themes);
+    await w.lcSaveSettings(w.lcSettings.copyWith(themes: themes));
+  }
+
+  /// Adds a theme from JSON, or edits [theme]; picks it when saved.
+  Future<void> _edit(BuildContext context, [LcTheme? theme]) async {
+    final json = await lcEditThemeJson(context, theme: theme);
+    if (json == null || !context.mounted) return;
+    final w = context.read<WorkspaceController>();
+    final (made, _) = lcParseTheme(json);
+    if (made == null) return;
+    final list = [
+      for (final d in w.lcSettings.themes)
+        if (lcParseTheme(d).$1?.id != made.id && lcParseTheme(d).$1?.id != theme?.id) d,
+      json,
+    ];
+    await _saveThemes(context, list);
+    if (context.mounted) onPick(made.id);
+  }
+
+  Future<void> _menu(BuildContext context, LcTheme theme, Offset? at) async {
+    final t = LcText.read(context);
+    final choice = await showContextMenu(
+      context,
+      at: at,
+      title: theme.name,
+      items: [
+        LcMenuItem('edit', t('Edit JSON…'), icon: LcIcons.edit),
+        LcMenuItem('delete', t('Delete theme'), icon: LcIcons.delete, destructive: true),
+      ],
+    );
+    if (!context.mounted) return;
+    if (choice == 'edit') {
+      await _edit(context, theme);
+    } else if (choice == 'delete') {
+      final w = context.read<WorkspaceController>();
+      await _saveThemes(context, [
+        for (final d in w.lcSettings.themes)
+          if (lcParseTheme(d).$1?.id != theme.id) d,
+      ]);
+      if (value == theme.id && context.mounted) onPick('light');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = LcText.of(context);
     final p = context.palette;
-    final options = [if (includeDefault) ('', t('LearnCraft default'), null), for (final th in lcThemes) (th.id, th.label(t.ar), th.palette)];
+    final edit = context.read<LcController>().authoring;
+    Widget tile({required String label, required bool selected, required VoidCallback onTap, required Widget preview, ValueChanged<Offset?>? onMenu}) => Tooltip(
+      message: label,
+      child: ContextMenuRegion(
+        enabled: onMenu != null,
+        onMenu: (at) => onMenu?.call(at),
+        child: Pressable(
+          label: label,
+          selected: selected,
+          radius: K.rInput,
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: K.state,
+            width: 104,
+            padding: const EdgeInsets.all(K.s6),
+            decoration: BoxDecoration(
+              color: p.field,
+              borderRadius: BorderRadius.circular(K.rInput),
+              border: Border.all(color: selected ? p.gradients[1][1] : Colors.transparent, width: 2),
+            ),
+            child: Column(
+              children: [
+                SizedBox(height: 44, child: preview),
+                const SizedBox(height: K.s6),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.ink),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    Widget swatch(Palette pal) => Container(
+      decoration: BoxDecoration(
+        color: pal.bg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: pal.line),
+      ),
+      padding: const EdgeInsets.all(K.s6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            height: 6,
+            width: 50,
+            decoration: BoxDecoration(color: pal.ink, borderRadius: BorderRadius.circular(3)),
+          ),
+          const SizedBox(height: 4),
+          Container(
+            height: 6,
+            width: 34,
+            decoration: BoxDecoration(color: pal.gradients[1][1], borderRadius: BorderRadius.circular(3)),
+          ),
+          const SizedBox(height: 4),
+          Container(
+            height: 6,
+            width: 42,
+            decoration: BoxDecoration(color: pal.mute, borderRadius: BorderRadius.circular(3)),
+          ),
+        ],
+      ),
+    );
     return Wrap(
       spacing: K.s12,
       runSpacing: K.s12,
       children: [
-        for (final (id, label, pal) in options)
-          Tooltip(
-            message: label,
-            child: Pressable(
-              label: label,
-              selected: value == id,
-              radius: K.rInput,
-              onTap: () => onPick(id),
-              child: AnimatedContainer(
-                duration: K.state,
-                width: 104,
-                padding: const EdgeInsets.all(K.s6),
-                decoration: BoxDecoration(
-                  color: p.field,
-                  borderRadius: BorderRadius.circular(K.rInput),
-                  border: Border.all(color: value == id ? p.gradients[1][1] : Colors.transparent, width: 2),
-                ),
-                child: Column(
-                  children: [
-                    Container(
-                      height: 44,
-                      decoration: BoxDecoration(color: (pal ?? p).bg, borderRadius: BorderRadius.circular(12)),
-                      padding: const EdgeInsets.all(K.s6),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            height: 6,
-                            width: 50,
-                            decoration: BoxDecoration(color: (pal ?? p).ink, borderRadius: BorderRadius.circular(3)),
-                          ),
-                          const SizedBox(height: 4),
-                          Container(
-                            height: 6,
-                            width: 34,
-                            decoration: BoxDecoration(color: (pal ?? p).gradients[1][1], borderRadius: BorderRadius.circular(3)),
-                          ),
-                          const SizedBox(height: 4),
-                          Container(
-                            height: 6,
-                            width: 42,
-                            decoration: BoxDecoration(color: (pal ?? p).mute, borderRadius: BorderRadius.circular(3)),
-                          ),
-                        ],
-                      ),
+        if (includeDefault) tile(label: t('LearnCraft default'), selected: value.isEmpty, onTap: () => onPick(''), preview: swatch(p)),
+        for (final th in lcThemes)
+          if (th.palette != null)
+            tile(
+              label: th.label(t.ar),
+              selected: lcThemeById(value).id == th.id,
+              onTap: () => onPick(th.id),
+              preview: swatch(th.palette!),
+              onMenu: th.custom && edit ? (at) => _menu(context, th, at) : null,
+            ),
+        if (edit)
+          tile(
+            label: t('Add a theme'),
+            selected: false,
+            onTap: () => _edit(context),
+            preview: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: p.line),
+              ),
+              child: Center(child: Icon(LcIcons.add, color: p.mute)),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Writes or edits a theme's JSON, checked as you type (contrast included),
+/// with the rules ready to copy for an AI. Returns the JSON when saved.
+Future<String?> lcEditThemeJson(BuildContext context, {LcTheme? theme}) => lcSheet<String>(context, (_) => _ThemeJsonEditor(theme: theme));
+
+class _ThemeJsonEditor extends StatefulWidget {
+  const _ThemeJsonEditor({this.theme});
+  final LcTheme? theme;
+  @override
+  State<_ThemeJsonEditor> createState() => _ThemeJsonEditorState();
+}
+
+class _ThemeJsonEditorState extends State<_ThemeJsonEditor> {
+  late final _json = TextEditingController(text: widget.theme?.json ?? '');
+
+  @override
+  void dispose() {
+    _json.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = LcText.of(context);
+    final p = context.palette;
+    final text = _json.text.trim();
+    final (theme, problems) = text.isEmpty ? (null, const <String>[]) : lcParseTheme(text);
+    final pal = theme?.palette;
+    return LcSheetFrame(
+      icon: Icons.palette_outlined,
+      title: widget.theme == null ? t('Add a theme') : t('Edit {n}', {'n': widget.theme!.name}),
+      children: [
+        Text(t('Paste a theme written as JSON. Copy the rules below and give them to an AI ("make me a calm green theme") to get one.'), style: TextStyle(color: p.mute, fontSize: 13)),
+        const SizedBox(height: K.s12),
+        Soft(
+          color: p.field,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      t('Rules for the JSON'),
+                      style: TextStyle(color: p.ink, fontWeight: FontWeight.w800),
                     ),
-                    const SizedBox(height: K.s6),
-                    Text(
-                      label,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.ink),
-                    ),
-                  ],
+                  ),
+                  TextButton.icon(
+                    key: const ValueKey('copy-theme-rules'),
+                    onPressed: () async {
+                      await Clipboard.setData(const ClipboardData(text: lcThemeRules));
+                      if (context.mounted) lcSay(context, t('Rules copied. Paste them to an AI with the look you want.'));
+                    },
+                    icon: const Icon(Icons.copy_rounded, size: 16),
+                    label: Text(t('Copy for AI')),
+                  ),
+                ],
+              ),
+              const SizedBox(height: K.s6),
+              SizedBox(
+                height: 120,
+                child: SingleChildScrollView(
+                  child: SelectableText(
+                    lcThemeRules,
+                    style: TextStyle(color: p.ink, fontSize: 12, fontFamily: 'JetBrainsMono', fontFamilyFallback: const ['Consolas', 'Courier New'], height: 1.4),
+                  ),
                 ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: K.s12),
+        TextField(
+          key: const ValueKey('theme-json'),
+          controller: _json,
+          minLines: 6,
+          maxLines: 12,
+          style: TextStyle(color: p.ink, fontSize: 13, fontFamily: 'JetBrainsMono', fontFamilyFallback: const ['Consolas', 'Courier New']),
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: p.field,
+            hintText: '{ "id": "ocean", "name": "Ocean", "dark": false, … }',
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(K.rInput), borderSide: BorderSide.none),
+          ),
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: K.s12),
+        if (problems.isNotEmpty)
+          for (final x in problems)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.error_outline_rounded, size: 16, color: p.error[1]),
+                  const SizedBox(width: K.s6),
+                  Expanded(
+                    child: Text(x, style: TextStyle(color: p.ink, fontSize: 13)),
+                  ),
+                ],
+              ),
+            ),
+        if (pal != null)
+          Container(
+            padding: const EdgeInsets.all(K.s14),
+            decoration: BoxDecoration(color: pal.bg, borderRadius: BorderRadius.circular(K.rInput)),
+            child: Container(
+              padding: const EdgeInsets.all(K.s14),
+              decoration: BoxDecoration(
+                color: pal.surface,
+                borderRadius: BorderRadius.circular(K.rInput),
+                border: Border.all(color: pal.line),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    theme!.name,
+                    style: TextStyle(color: pal.ink, fontSize: 18, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(t('Main text reads clearly on every surface.'), style: TextStyle(color: pal.ink, fontSize: 14)),
+                  Text(t('Secondary text: dates, counts and hints.'), style: TextStyle(color: pal.mute, fontSize: 12.5)),
+                  const SizedBox(height: K.s6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(8)),
+                    child: Text(t('A text box'), style: TextStyle(color: pal.ink, fontSize: 13)),
+                  ),
+                  const SizedBox(height: K.s6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(color: pal.gradients[1][1], borderRadius: BorderRadius.circular(8)),
+                    child: Text(
+                      t('A button'),
+                      style: TextStyle(color: Palette.on(pal.gradients[1][1]), fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
+        const SizedBox(height: K.s14),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            TextButton(onPressed: () => Navigator.pop(context), child: Text(t('Cancel'))),
+            const SizedBox(width: K.s6),
+            FilledButton(key: const ValueKey('save-theme'), onPressed: theme == null ? null : () => Navigator.pop(context, theme.json), child: Text(t('Save theme'))),
+          ],
+        ),
       ],
     );
   }

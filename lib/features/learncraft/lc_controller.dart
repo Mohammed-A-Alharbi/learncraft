@@ -356,7 +356,7 @@ class LcController extends ChangeNotifier {
     return candidate;
   }
 
-  Future<LcPage> createPage({required String title, String? track, String? module, String? lang, List<LcBlock>? blocks, String? daily, bool ai = false}) async {
+  Future<LcPage> createPage({required String title, String? track, String? module, String? lang, List<LcBlock>? blocks, String? daily, bool ai = false, bool canvas = false}) async {
     _requireAuthoring();
     final page = LcPage(
       id: lcNewId(),
@@ -369,8 +369,9 @@ class LcController extends ChangeNotifier {
       ai: ai,
       created: now,
       updated: now,
+      kind: canvas ? 'canvas' : '',
     );
-    final doc = LcPageDoc(page: page.id, blocks: blocks ?? [LcBlock.create()], updated: now);
+    final doc = canvas ? LcPageDoc(page: page.id, canvas: const {'v': 1, 'els': []}, updated: now) : LcPageDoc(page: page.id, blocks: blocks ?? [LcBlock.create()], updated: now);
     _docs[page.id] = doc;
     await _local!.writeDoc(doc);
     await workspace.lcSave([workspace.lcPageRecord(_metaFor(page, doc))]);
@@ -470,6 +471,15 @@ class LcController extends ChangeNotifier {
         links.addAll(lcLinksIn(text).map(lcTitleKey));
         inline.addAll(lcTagsIn(text));
       }
+    }
+    // A canvas links to the pages on it and to [[links]] in its text.
+    for (final text in lcCanvasTexts(doc.canvas)) {
+      links.addAll(lcLinksIn(text).map(lcTitleKey));
+      inline.addAll(lcTagsIn(text));
+    }
+    for (final id in lcCanvasPageIds(doc.canvas)) {
+      final other = workspace.lcPage(id);
+      if (other != null && other.id != page.id) links.add(other.key);
     }
     final tags = {...page.manualTags, ...inline}.toList()..sort();
     return page.copyWith(links: links.toList()..sort(), tags: tags, words: doc.words);

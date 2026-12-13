@@ -23,6 +23,8 @@ import 'lc_plugins_view.dart';
 import 'lc_sidebar.dart';
 import 'lc_graph.dart';
 import 'lc_io.dart';
+import 'lc_canvas.dart';
+import 'lc_library_table.dart';
 import 'lc_menus.dart';
 import 'lc_models.dart';
 import 'lc_package.dart';
@@ -403,27 +405,18 @@ class _LcShellState extends State<_LcShell> {
     final lc = context.read<LcController>();
     final w = lc.workspace;
     final t = LcText.read(context);
-    final track = w.lcTrack(_trackOf(_loc));
     await lcSheet<void>(context, (context) {
       return LcSheetFrame(
-        title: track == null ? t('LearnCraft theme') : t('Theme of {n}', {'n': track.name}),
+        title: t('LearnCraft theme'),
         icon: Icons.palette_outlined,
         children: [
-          Text(
-            track == null ? t('The default look of every space. A space can pick its own.') : t('Only this space. "LearnCraft default" follows the setting.'),
-            style: TextStyle(color: context.palette.mute, fontSize: 13),
-          ),
+          Text(t('The look of the whole app. Also in Settings.'), style: TextStyle(color: context.palette.mute, fontSize: 13)),
           const SizedBox(height: K.s14),
           LcThemePicker(
-            value: track == null ? w.lcSettings.theme : track.theme,
-            includeDefault: track != null,
+            value: w.lcSettings.theme,
             onPick: (id) async {
               Navigator.pop(context);
-              if (track == null) {
-                await w.lcSaveSettings(w.lcSettings.copyWith(theme: id));
-              } else {
-                await lc.saveTrack(track.copyWith(theme: id));
-              }
+              await w.lcSaveSettings(w.lcSettings.copyWith(theme: id));
             },
           ),
         ],
@@ -441,22 +434,22 @@ class _LcShellState extends State<_LcShell> {
     }
     final width = MediaQuery.sizeOf(context).width;
     final wide = width >= 1100 && lc.authoring;
+    lcSetCustomThemes(w.lcSettings.themes);
     final serviceTheme = w.lcSettings.theme;
     final here = _trackOf(_loc);
     if (here != null && here != _lastSpace && w.lcTrack(here) != null) {
       _lastSpace = here;
       unawaited(w.preferences.setString('lc.lastSpace', here));
     }
-    final track = w.lcTrack(here);
-    // Screens outside any space (Settings, Library, Plugins, search…) keep
-    // the look of the space you were last in.
-    final themed = track ?? w.lcTrack(_lastSpace ??= w.preferences.getString('lc.lastSpace'));
-    final contentTheme = (themed?.theme.isNotEmpty ?? false) ? themed!.theme : serviceTheme;
+    // One theme for the whole app (Settings).
+    final contentTheme = serviceTheme;
 
     final view = _view(context, wide && !_focusMode);
     // A wide page scrolls its text and its side panel separately.
-    final bounded = _loc.kind == 'pdf' || (_loc.kind == 'page' && wide && !_focusMode);
     final page = _loc.kind == 'page' ? w.lcPage(_loc.id) : null;
+    final canvas = page?.isCanvas == true;
+    // A canvas always fills the window (it pans inside).
+    final bounded = _loc.kind == 'pdf' || canvas || (_loc.kind == 'page' && wide && !_focusMode);
     final authoring = lc.authoring && lc.local != null;
     final top = _TopBar(
       loc: _loc,
@@ -469,13 +462,13 @@ class _LcShellState extends State<_LcShell> {
       onNav: (l) => _go(l),
       companion: _inbox,
       page: authoring ? page : null,
-      onLang: page == null ? null : (lang) => _setLang(page, lang),
+      onLang: page == null || canvas ? null : (lang) => _setLang(page, lang),
       fontScale: _fontScale,
-      onFont: _loc.kind == 'page' ? _font : null,
+      onFont: _loc.kind == 'page' && !canvas ? _font : null,
       onFocus: _loc.kind == 'page' ? () => _toggleFocus(true) : null,
     );
     // Text size applies to the page (text, code, equations, plugins).
-    final scaled = _loc.kind == 'page' && _fontScale != 1
+    final scaled = _loc.kind == 'page' && !canvas && _fontScale != 1
         ? Builder(
             builder: (context) {
               final mq = MediaQuery.of(context);
@@ -623,6 +616,8 @@ class _LcShellState extends State<_LcShell> {
           onGraph: () => _go(LcLoc('graph', l.id)),
           onChats: () => _go(LcLoc('chats', l.id)),
         );
+      case 'page' when context.read<WorkspaceController>().lcPage(l.id)?.isCanvas == true:
+        return LcCanvasView(key: ValueKey('canvas:${l.id}'), pageId: l.id!, onOpenPage: _openPage);
       case 'page':
         return LcPageView(
           key: ValueKey('page:${l.id}'),
@@ -1067,75 +1062,111 @@ class _HomeView extends StatelessWidget {
           ),
         ],
         const SizedBox(height: K.s32),
-        SectionLabel(t('Spaces · {n}', {'n': tracks.length})),
-        if (tracks.isEmpty)
-          Soft(
-            color: p.field,
-            child: Column(
+        StatefulBuilder(
+          builder: (context, setView) {
+            final table = w.preferences.getString('lc.home.view') == 'table';
+            void view(String v) {
+              w.preferences.setString('lc.home.view', v);
+              setView(() {});
+            }
+
+            return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(t('Start a space for a course, certificate, learning path or a topic you\'re curious about.'), style: TextStyle(color: p.ink)),
+                Row(
+                  children: [
+                    Expanded(child: SectionLabel(table ? t('Everything · {n}', {'n': tracks.length + w.lcPages.length}) : t('Spaces · {n}', {'n': tracks.length}))),
+                    SegmentedButton<String>(
+                      key: const ValueKey('home-view'),
+                      showSelectedIcon: false,
+                      style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                      segments: [
+                        ButtonSegment(value: 'cards', icon: const Icon(Icons.grid_view_rounded, size: 16), tooltip: t('Cards')),
+                        ButtonSegment(value: 'table', icon: const Icon(Icons.table_rows_outlined, size: 16), tooltip: t('Table')),
+                      ],
+                      selected: {table ? 'table' : 'cards'},
+                      onSelectionChanged: (v) => view(v.first),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: K.s6),
-                Text(t('Or open AI Companion and ask Claude Code to build a course for you.'), style: TextStyle(color: p.mute, fontSize: 13)),
-              ],
-            ),
-          ),
-        LayoutBuilder(
-          builder: (context, box) {
-            final cols = box.maxWidth >= 900 ? 3 : (box.maxWidth >= 560 ? 2 : 1);
-            final width = (box.maxWidth - (cols - 1) * K.s12) / cols;
-            return Wrap(
-              spacing: K.s12,
-              runSpacing: K.s12,
-              children: [
-                for (final tr in tracks.where((x) => x.status == LcTrackStatus.active || x.status == LcTrackStatus.planned))
-                  SizedBox(
-                    width: width,
-                    child: _TrackCard(track: tr, onOpen: () => onGo(LcLoc('track', tr.id))),
+                if (table)
+                  LcLibraryTable(onOpenSpace: (id) => onGo(LcLoc('track', id)), onOpenPage: (id) => onGo(LcLoc('page', id)))
+                else ...[
+                  SectionLabel(t('Spaces · {n}', {'n': tracks.length})),
+                  if (tracks.isEmpty)
+                    Soft(
+                      color: p.field,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(t('Start a space for a course, certificate, learning path or a topic you\'re curious about.'), style: TextStyle(color: p.ink)),
+                          const SizedBox(height: K.s6),
+                          Text(t('Or open AI Companion and ask Claude Code to build a course for you.'), style: TextStyle(color: p.mute, fontSize: 13)),
+                        ],
+                      ),
+                    ),
+                  LayoutBuilder(
+                    builder: (context, box) {
+                      final cols = box.maxWidth >= 900 ? 3 : (box.maxWidth >= 560 ? 2 : 1);
+                      final width = (box.maxWidth - (cols - 1) * K.s12) / cols;
+                      return Wrap(
+                        spacing: K.s12,
+                        runSpacing: K.s12,
+                        children: [
+                          for (final tr in tracks.where((x) => x.status == LcTrackStatus.active || x.status == LcTrackStatus.planned))
+                            SizedBox(
+                              width: width,
+                              child: _TrackCard(track: tr, onOpen: () => onGo(LcLoc('track', tr.id))),
+                            ),
+                        ],
+                      );
+                    },
                   ),
+                  for (final (status, members) in lcStatusGroups.skip(1))
+                    if (tracks.any((x) => members.contains(x.status)))
+                      LcFold(
+                        key: ValueKey('home-fold-${status.name}'),
+                        id: 'home-${status.name}',
+                        header: (open) => Padding(
+                          padding: const EdgeInsets.only(top: K.s18, bottom: K.s6),
+                          child: Row(
+                            children: [
+                              Icon(lcStatusIcon(status), size: 18, color: p.mute),
+                              const SizedBox(width: K.s6),
+                              Text(
+                                '${lcStatusName(t, status)} · ${tracks.where((x) => members.contains(x.status)).length}',
+                                style: TextStyle(color: p.mute, fontWeight: FontWeight.w800, fontSize: 14),
+                              ),
+                              Icon(open ? LcIcons.chevronUp : LcIcons.chevronDown, size: 20, color: p.mute),
+                            ],
+                          ),
+                        ),
+                        children: [
+                          LayoutBuilder(
+                            builder: (context, box) {
+                              final cols = box.maxWidth >= 900 ? 3 : (box.maxWidth >= 560 ? 2 : 1);
+                              final width = (box.maxWidth - (cols - 1) * K.s12) / cols;
+                              return Wrap(
+                                spacing: K.s12,
+                                runSpacing: K.s12,
+                                children: [
+                                  for (final tr in tracks.where((x) => members.contains(x.status)))
+                                    SizedBox(
+                                      width: width,
+                                      child: _TrackCard(track: tr, onOpen: () => onGo(LcLoc('track', tr.id))),
+                                    ),
+                                ],
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                ],
               ],
             );
           },
         ),
-        for (final (status, members) in lcStatusGroups.skip(1))
-          if (tracks.any((x) => members.contains(x.status)))
-            LcFold(
-              key: ValueKey('home-fold-${status.name}'),
-              id: 'home-${status.name}',
-              header: (open) => Padding(
-                padding: const EdgeInsets.only(top: K.s18, bottom: K.s6),
-                child: Row(
-                  children: [
-                    Icon(lcStatusIcon(status), size: 18, color: p.mute),
-                    const SizedBox(width: K.s6),
-                    Text(
-                      '${lcStatusName(t, status)} · ${tracks.where((x) => members.contains(x.status)).length}',
-                      style: TextStyle(color: p.mute, fontWeight: FontWeight.w800, fontSize: 14),
-                    ),
-                    Icon(open ? LcIcons.chevronUp : LcIcons.chevronDown, size: 20, color: p.mute),
-                  ],
-                ),
-              ),
-              children: [
-                LayoutBuilder(
-                  builder: (context, box) {
-                    final cols = box.maxWidth >= 900 ? 3 : (box.maxWidth >= 560 ? 2 : 1);
-                    final width = (box.maxWidth - (cols - 1) * K.s12) / cols;
-                    return Wrap(
-                      spacing: K.s12,
-                      runSpacing: K.s12,
-                      children: [
-                        for (final tr in tracks.where((x) => members.contains(x.status)))
-                          SizedBox(
-                            width: width,
-                            child: _TrackCard(track: tr, onOpen: () => onGo(LcLoc('track', tr.id))),
-                          ),
-                      ],
-                    );
-                  },
-                ),
-              ],
-            ),
         if (revisit.isNotEmpty) ...[
           const SizedBox(height: K.s32),
           SectionLabel(t('Revisit · low confidence')),
@@ -1302,7 +1333,6 @@ class _TrackCard extends StatelessWidget {
     final modules = w.lcModulesOf(track.id);
     final done = modules.where((m) => m.done).length;
     final due = lc.dueCount(track: track.id);
-    final theme = track.theme.isEmpty ? null : lcThemeById(track.theme);
     return ContextMenuRegion(
       onMenu: (at) => lcSpaceMenu(context, track, at, onOpen: onOpen),
       child: Soft(
@@ -1315,19 +1345,6 @@ class _TrackCard extends StatelessWidget {
               children: [
                 LcSpaceBadge(track: track, size: 40),
                 const Spacer(),
-                if (theme?.palette != null)
-                  Tooltip(
-                    message: t.ar ? theme!.nameAr : theme!.name,
-                    child: Container(
-                      width: 18,
-                      height: 18,
-                      decoration: BoxDecoration(
-                        color: theme.palette!.bg,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: theme.palette!.ink, width: 2),
-                      ),
-                    ),
-                  ),
                 if (due > 0 && LcFeatures.cards) ...[
                   const SizedBox(width: K.s6),
                   Text(
@@ -2127,7 +2144,7 @@ class _SettingsViewState extends State<_SettingsView> {
         Soft(child: LcKeySettings(prefs: context.read<WorkspaceController>().preferences)),
         const SizedBox(height: K.s22),
         SectionLabel(t('Look')),
-        Text(t('Default space theme. Each space can override it (Theme button, or Edit space).'), style: TextStyle(color: p.mute, fontSize: 13)),
+        Text(t('The theme of the whole app.'), style: TextStyle(color: p.mute, fontSize: 13)),
         const SizedBox(height: K.s12),
         LcThemePicker(
           value: s.theme,

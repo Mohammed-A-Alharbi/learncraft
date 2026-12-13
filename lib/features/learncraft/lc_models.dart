@@ -263,8 +263,14 @@ class LcPage {
     this.updated,
     this.words = 0,
     this.confidence = 0,
+    this.kind = '',
   });
   final String id, title, lang;
+
+  /// '' for a text page, 'canvas' for a canvas (its drawing is in
+  /// [LcPageDoc.canvas]).
+  final String kind;
+  bool get isCanvas => kind == 'canvas';
 
   /// How well you know it: 0 not rated, 1 weak, 2 so-so, 3 confident.
   final int confidence;
@@ -321,10 +327,12 @@ class LcPage {
     updated: updated ?? this.updated,
     words: words ?? this.words,
     confidence: confidence ?? this.confidence,
+    kind: kind,
   );
   Map<String, dynamic> toJson() => {
     'id': id,
     'title': title,
+    if (kind.isNotEmpty) 'pkind': kind,
     if (confidence > 0) 'conf': confidence,
     if (track != null) 'track': track,
     if (module != null) 'module': module,
@@ -355,6 +363,7 @@ class LcPage {
     updated: _date(j['updated']),
     words: _int(j['words']),
     confidence: _int(j['conf']).clamp(0, 3),
+    kind: j['pkind'] == 'canvas' ? 'canvas' : '',
   );
 }
 
@@ -534,21 +543,25 @@ class LcHighlight {
 /// A page's content: its blocks and highlights.
 @immutable
 class LcPageDoc {
-  const LcPageDoc({required this.page, this.blocks = const [], this.highlights = const [], this.updated});
+  const LcPageDoc({required this.page, this.blocks = const [], this.highlights = const [], this.canvas, this.updated});
   final String page;
   final List<LcBlock> blocks;
   final List<LcHighlight> highlights;
+
+  /// A canvas page's drawing (see lc_canvas.dart), else null.
+  final Map<String, dynamic>? canvas;
   final DateTime? updated;
-  LcPageDoc copyWith({List<LcBlock>? blocks, List<LcHighlight>? highlights}) =>
-      LcPageDoc(page: page, blocks: blocks ?? this.blocks, highlights: highlights ?? this.highlights, updated: DateTime.now());
-  String get plain => blocks.map((b) => b.plain).join('\n');
+  LcPageDoc copyWith({List<LcBlock>? blocks, List<LcHighlight>? highlights, Map<String, dynamic>? canvas}) =>
+      LcPageDoc(page: page, blocks: blocks ?? this.blocks, highlights: highlights ?? this.highlights, canvas: canvas ?? this.canvas, updated: DateTime.now());
+  String get plain => [...blocks.map((b) => b.plain), ...lcCanvasTexts(canvas)].join('\n');
   int get words => RegExp(r'\S+').allMatches(plain).length;
-  Iterable<LcFileRef> get files => blocks.map((b) => b.file).whereType<LcFileRef>();
+  Iterable<LcFileRef> get files => [...blocks.map((b) => b.file).whereType<LcFileRef>(), ...lcCanvasElements(canvas).map((e) => LcFileRef.fromJson(e['file'])).whereType<LcFileRef>()];
   Map<String, dynamic> toJson() => {
     'page': page,
     'v': 2,
     'blocks': [for (final b in blocks) b.toJson()],
     if (highlights.isNotEmpty) 'highlights': [for (final h in highlights) h.toJson()],
+    if (canvas != null) 'canvas': canvas,
     'updated': _iso(updated ?? DateTime.now()),
   };
   factory LcPageDoc.fromJson(Map<String, dynamic> j) => LcPageDoc(
@@ -561,9 +574,26 @@ class LcPageDoc {
       for (final h in (j['highlights'] as List? ?? const []))
         if (h is Map) LcHighlight.fromJson(Map<String, dynamic>.from(h)),
     ],
+    canvas: j['canvas'] is Map ? Map<String, dynamic>.from(j['canvas'] as Map) : null,
     updated: _date(j['updated']),
   );
 }
+
+/// The canvas's elements as raw maps (bad entries skipped).
+Iterable<Map<String, dynamic>> lcCanvasElements(Map<String, dynamic>? canvas) sync* {
+  final els = canvas?['els'];
+  if (els is! List) return;
+  for (final e in els) {
+    if (e is Map) yield Map<String, dynamic>.from(e);
+  }
+}
+
+/// Text written on a canvas (text, notes, shape labels): for search,
+/// word counts, [[links]] and #tags.
+Iterable<String> lcCanvasTexts(Map<String, dynamic>? canvas) => lcCanvasElements(canvas).map((e) => e['text']).whereType<String>().where((t) => t.trim().isNotEmpty);
+
+/// Ids of the pages placed on a canvas as cards.
+Iterable<String> lcCanvasPageIds(Map<String, dynamic>? canvas) => lcCanvasElements(canvas).map((e) => e['page']).whereType<String>();
 
 /// Version 1 pages were outlines: every text block was a bullet.
 LcBlock _upgrade(LcBlock b, int version) {
@@ -950,9 +980,13 @@ class LcSettings {
     this.reviewMinute = 0,
     this.reviewReminder = true,
     this.theme = 'app',
+    this.themes = const [],
     this.pluginsOff = const [],
     this.pluginsRemoved = const [],
   });
+
+  /// Your themes, each a JSON definition (lc_theme.dart `lcParseTheme`).
+  final List<String> themes;
 
   /// Plugins switched off everywhere (Plugins page). Everything else is on.
   final List<String> pluginsOff;
@@ -966,17 +1000,27 @@ class LcSettings {
   final double retention;
   final bool reviewReminder;
   static const recordId = 'settings';
-  LcSettings copyWith({int? newPerDay, double? retention, int? reviewHour, int? reviewMinute, bool? reviewReminder, String? theme, List<String>? pluginsOff, List<String>? pluginsRemoved}) =>
-      LcSettings(
-        pluginsOff: pluginsOff ?? this.pluginsOff,
-        pluginsRemoved: pluginsRemoved ?? this.pluginsRemoved,
-        theme: theme ?? this.theme,
-        newPerDay: newPerDay ?? this.newPerDay,
-        retention: retention ?? this.retention,
-        reviewHour: reviewHour ?? this.reviewHour,
-        reviewMinute: reviewMinute ?? this.reviewMinute,
-        reviewReminder: reviewReminder ?? this.reviewReminder,
-      );
+  LcSettings copyWith({
+    int? newPerDay,
+    double? retention,
+    int? reviewHour,
+    int? reviewMinute,
+    bool? reviewReminder,
+    String? theme,
+    List<String>? themes,
+    List<String>? pluginsOff,
+    List<String>? pluginsRemoved,
+  }) => LcSettings(
+    pluginsOff: pluginsOff ?? this.pluginsOff,
+    pluginsRemoved: pluginsRemoved ?? this.pluginsRemoved,
+    theme: theme ?? this.theme,
+    themes: themes ?? this.themes,
+    newPerDay: newPerDay ?? this.newPerDay,
+    retention: retention ?? this.retention,
+    reviewHour: reviewHour ?? this.reviewHour,
+    reviewMinute: reviewMinute ?? this.reviewMinute,
+    reviewReminder: reviewReminder ?? this.reviewReminder,
+  );
   Map<String, dynamic> toJson() => {
     'new_per_day': newPerDay,
     'retention': retention,
@@ -984,6 +1028,7 @@ class LcSettings {
     'review_minute': reviewMinute,
     'review_reminder': reviewReminder,
     'theme': theme,
+    if (themes.isNotEmpty) 'themes': themes,
     if (pluginsOff.isNotEmpty) 'plugins_off': pluginsOff,
     if (pluginsRemoved.isNotEmpty) 'plugins_removed': pluginsRemoved,
   };
@@ -994,6 +1039,7 @@ class LcSettings {
     reviewMinute: _int(j['review_minute']).clamp(0, 59),
     reviewReminder: j['review_reminder'] != false,
     theme: j['theme'] as String? ?? 'app',
+    themes: [for (final x in (j['themes'] is List ? j['themes'] as List : const [])) '$x'],
     pluginsOff: [for (final x in (j['plugins_off'] is List ? j['plugins_off'] as List : const [])) '$x'],
     pluginsRemoved: [for (final x in (j['plugins_removed'] is List ? j['plugins_removed'] as List : const [])) '$x'],
   );

@@ -43,23 +43,18 @@ Every palette is checked when it is built: `ink` keeps a 4.5:1 contrast with `bg
 
 The app's default look is **warm paper** in light mode (`#FBFAF7` background, `#26241F` ink) and **graphite** in dark mode (`#191918`, `#ECE9E3`), both with a coral accent. It follows the system's light or dark setting.
 
-A space can pick a fixed theme of its own:
+One theme is used for the whole app (*Settings → Look*, or the palette button in the top bar). Four are built in; text stays well above 7:1 contrast on every surface in each:
 
-| Theme | Mood | Background | Ink | Accent |
-|---|---|---|---|---|
-| Paper | Monochrome print | `#F7F5F1` | `#111111` | `#3D3D3D` |
-| Linen | Warm newsprint | `#F3EFE6` | `#1A1A1A` | `#2B2B2B` |
-| Sunrise | Sunlit orange | `#FFF4E0` | `#3A1A0A` | `#EF6F26` |
-| Tide | Cream, red and navy | `#F3ECE0` | `#1A2440` | `#E2452F` |
-| Studio | Print-shop blue and pink | `#F6F1E7` | `#1F2340` | `#3A5BFF` |
-| Sky | Clean cyan | `#F7FAFF` | `#0B2A5C` | `#0B7FB0` |
-| Sage | Soft green-grey | `#EEF0E6` | `#1F3328` | `#5C8A6B` |
-| Fern | Fresh green | `#EEF3E4` | `#16341F` | `#2F7A44` |
-| Graphite | Neutral dark | `#1A1A1A` | `#ECE9E3` | `#6E6A64` |
-| Midnight | Deep blue night | `#08090C` | `#E4F6FF` | `#1F3FFF` |
-| Ember | Warm dark | `#120806` | `#FFE1B8` | `#D9481A` |
+| Theme | Background | Surface | Text | Muted | Accent |
+|---|---|---|---|---|---|
+| Light | `#F7F7F5` | `#FFFFFF` | `#111111` | `#56565A` | `#C4441C` |
+| Soft light | `#E6E3DC` | `#F0EDE7` | `#161514` | `#4E4B46` | `#AD3C18` |
+| Soft dark | `#2E3136` | `#373A40` | `#F4F4F5` | `#C0C3C9` | `#FF9C80` |
+| Dark | `#121212` | `#1C1C1E` | `#F5F5F5` | `#ADADB2` | `#FF9C80` |
 
-To add a theme, add an `LcTheme` to `lcThemes` in `lc_theme.dart`. Keep ids stable: spaces store them.
+**Your own themes:** *Add a theme* (the **+** tile) takes one JSON object: `id`, `name`, `dark`, and the hex colours `background`, `surface`, `text`, `muted`, `line`, `field`, `accent`. *Copy for AI* copies the rules (`lcThemeRules` in `lc_theme.dart`), so you can ask an AI for a theme and paste its answer. A theme is refused until `text` reaches 7:1 and `muted` 4.5:1 on background, surface and field, and `accent` 3:1 on surface. Your themes are saved in the vault's settings (`LcSettings.themes`); right-click one to edit its JSON or delete it.
+
+Older theme ids still open: Paper, Sky and Studio show as Light; Linen, Sunrise, Tide, Sage and Fern as Soft light; Graphite as Soft dark; Midnight and Ember as Dark. A space's own theme from earlier versions is no longer used.
 
 ## Components
 

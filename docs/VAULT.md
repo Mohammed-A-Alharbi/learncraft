@@ -82,6 +82,8 @@ Deleting an item deletes its file. The fields of each kind are the `toJson` of i
 }
 ```
 
+A canvas page (`"pkind": "canvas"` in its record) keeps its drawing in the same file under `canvas`: `{"v": 1, "els": [...]}`. Each element has an `id`, a kind `k` (`pen`, `rect`, `ellipse`, `diamond`, `line`, `arrow`, `text`, `note`, `page`, `image`), a box (`x`, `y`, `w`, `h`) or points (`pts`: x, y, x, y…), a colour name `c`, and optionally a fill `f`, line width `s`, `text`, font `size`, the `page` id of a page card, the `file` of a picture (like a block's), and `from` / `to`: the ids of the elements a line or arrow is tied to.
+
 Inline marks inside `text` use a small Markdown-like syntax, documented at the top of `lib/features/learncraft/lc_markup.dart`: `**bold**`, `*italic*`, `==highlight==`, `` `code` ``, `[[Page]]`, `[label](https://…)`, `#tag`, `{{cloze}}` and `$math$`.
 
 ## Files

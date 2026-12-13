@@ -1,18 +1,24 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/settings.dart';
 import '../../ui/design/design.dart';
 
-/// Space themes. A space can look different from the rest of the app: a
-/// dark Midnight space inside a light app, or the other way round. 'app'
-/// follows the app's own colours (light or dark with the system).
+/// LearnCraft's themes: one look for the whole app (Settings → Look).
+/// Four built in (Light, Soft light, Soft dark, Dark), plus your own made
+/// from JSON ([lcParseTheme]). 'app' follows the app's own colours.
 class LcTheme {
-  const LcTheme(this.id, this.name, this.nameAr, this.palette);
+  const LcTheme(this.id, this.name, this.nameAr, this.palette, {this.custom = false, this.json = ''});
   final String id, name, nameAr;
 
   /// Null for 'app'.
   final Palette? palette;
+
+  /// Made by you from JSON (deletable); [json] is its definition.
+  final bool custom;
+  final String json;
   String label(bool ar) => ar ? nameAr : name;
 }
 
@@ -46,165 +52,178 @@ Palette _p(
   g5: [Color(amber[0]), Color(amber[1])],
 ).guarded();
 
-final lcThemes = <LcTheme>[
-  const LcTheme('app', 'Same as app', 'مثل التطبيق', null),
-  // Light.
+/// The four built-in themes. Text is near black or near white on every
+/// surface (well above 7:1), so it reads clearly in all of them.
+final lcBuiltInThemes = <LcTheme>[
   LcTheme(
-    'paper',
-    'Paper',
-    'ورق',
-    _p('paper', Brightness.light, bg: 0xFFF7F5F1, surface: 0xFFFFFFFF, ink: 0xFF111111, mute: 0xFF6A6864, line: 0xFFE6E2DA, field: 0xFFECE9E3, accent: [0xFF9A9A9A, 0xFF3D3D3D]),
+    'light',
+    'Light',
+    'فاتح',
+    _p('light', Brightness.light, bg: 0xFFF7F7F5, surface: 0xFFFFFFFF, ink: 0xFF111111, mute: 0xFF56565A, line: 0xFFE3E3DF, field: 0xFFEFEFEB, accent: [0xFFFFC2AD, 0xFFC4441C]),
   ),
   LcTheme(
-    'linen',
-    'Linen',
-    'كتان',
-    _p('linen', Brightness.light, bg: 0xFFF3EFE6, surface: 0xFFFAF8F3, ink: 0xFF1A1A1A, mute: 0xFF6B665C, line: 0xFFE0D9C9, field: 0xFFE8E2D4, accent: [0xFF8E8A80, 0xFF2B2B2B]),
+    'softlight',
+    'Soft light',
+    'فاتح هادئ',
+    _p('softlight', Brightness.light, bg: 0xFFE6E3DC, surface: 0xFFF0EDE7, ink: 0xFF161514, mute: 0xFF4E4B46, line: 0xFFD0CBC1, field: 0xFFDCD8D0, accent: [0xFFF2B9A3, 0xFFAD3C18]),
   ),
   LcTheme(
-    'sunrise',
-    'Sunrise',
-    'شروق',
+    'softdark',
+    'Soft dark',
+    'داكن هادئ',
     _p(
-      'sunrise',
-      Brightness.light,
-      bg: 0xFFFFF4E0,
-      surface: 0xFFFFFAF0,
-      ink: 0xFF3A1A0A,
-      mute: 0xFF8A5E40,
-      line: 0xFFF6DDB4,
-      field: 0xFFFFE9C4,
-      accent: [0xFFFFB27A, 0xFFEF6F26],
-      third: [0xFFFFD23F, 0xFFA32D0C],
-      amber: [0xFFFFE08A, 0xFFC98A00],
-    ),
-  ),
-  LcTheme(
-    'tide',
-    'Tide',
-    'مدّ',
-    _p(
-      'tide',
-      Brightness.light,
-      bg: 0xFFF3ECE0,
-      surface: 0xFFFAF6EF,
-      ink: 0xFF1A2440,
-      mute: 0xFF5E6478,
-      line: 0xFFE4D9C4,
-      field: 0xFFEFE2CC,
-      accent: [0xFFF2A193, 0xFFE2452F],
-      third: [0xFF8E9BC4, 0xFF1A2440],
-      amber: [0xFFFFE08A, 0xFFC99A00],
-    ),
-  ),
-  LcTheme(
-    'studio',
-    'Studio',
-    'ستوديو',
-    _p(
-      'studio',
-      Brightness.light,
-      bg: 0xFFF6F1E7,
-      surface: 0xFFFCFAF5,
-      ink: 0xFF1F2340,
-      mute: 0xFF66687A,
-      line: 0xFFE6DECD,
-      field: 0xFFF1E9DA,
-      accent: [0xFFAFC0FF, 0xFF3A5BFF],
-      third: [0xFFFF9CB4, 0xFFFF4F7B],
-      amber: [0xFFFFDA7A, 0xFFFFB800],
-    ),
-  ),
-  LcTheme(
-    'sky',
-    'Sky',
-    'سماء',
-    _p(
-      'sky',
-      Brightness.light,
-      bg: 0xFFF7FAFF,
-      surface: 0xFFFFFFFF,
-      ink: 0xFF0B2A5C,
-      mute: 0xFF5A6B88,
-      line: 0xFFDDE8F6,
-      field: 0xFFEEF6FF,
-      accent: [0xFF8FD6F0, 0xFF0B7FB0],
-      third: [0xFFFFB0D6, 0xFFFF5CAE],
-    ),
-  ),
-  LcTheme(
-    'sage',
-    'Sage',
-    'مريمية',
-    _p(
-      'sage',
-      Brightness.light,
-      bg: 0xFFEEF0E6,
-      surface: 0xFFF7F8F2,
-      ink: 0xFF1F3328,
-      mute: 0xFF5C6B5F,
-      line: 0xFFDADFCB,
-      field: 0xFFE3E7D6,
-      accent: [0xFFA8C79A, 0xFF5C8A6B],
-      third: [0xFFA8C79A, 0xFF2F4A3A],
-    ),
-  ),
-  LcTheme(
-    'fern',
-    'Fern',
-    'سرخس',
-    _p('fern', Brightness.light, bg: 0xFFEEF3E4, surface: 0xFFF8FAF3, ink: 0xFF16341F, mute: 0xFF556B58, line: 0xFFD7E2C5, field: 0xFFDFE9D0, accent: [0xFFB8E04B, 0xFF2F7A44]),
-  ),
-  // Dark.
-  LcTheme(
-    'graphite',
-    'Graphite',
-    'جرافيت',
-    _p('graphite', Brightness.dark, bg: 0xFF1A1A1A, surface: 0xFF222222, ink: 0xFFECE9E3, mute: 0xFF9A9A9A, line: 0xFF333333, field: 0xFF2B2B2B, accent: [0xFFD8D4CC, 0xFF6E6A64]),
-  ),
-  LcTheme(
-    'midnight',
-    'Midnight',
-    'منتصف الليل',
-    _p(
-      'midnight',
+      'softdark',
       Brightness.dark,
-      bg: 0xFF08090C,
-      surface: 0xFF0F1218,
-      ink: 0xFFE4F6FF,
-      mute: 0xFF8A97A8,
-      line: 0xFF1E2430,
-      field: 0xFF161A22,
-      accent: [0xFF47C6FF, 0xFF1F3FFF],
-      third: [0xFFD9FBFF, 0xFF47C6FF],
+      bg: 0xFF2E3136,
+      surface: 0xFF373A40,
+      ink: 0xFFF4F4F5,
+      mute: 0xFFC0C3C9,
+      line: 0xFF4A4E55,
+      field: 0xFF42464D,
+      accent: [0xFFFFC2AD, 0xFFFF9C80],
+      red: [0xFFFF9C9C, 0xFFFF7A7A],
+      green: [0xFF9BE3B6, 0xFF6FD39A],
+      amber: [0xFFFFD99A, 0xFFF2BC52],
     ),
   ),
   LcTheme(
-    'ember',
-    'Ember',
-    'جمر',
+    'dark',
+    'Dark',
+    'داكن',
     _p(
-      'ember',
+      'dark',
       Brightness.dark,
-      bg: 0xFF120806,
-      surface: 0xFF1A0B07,
-      ink: 0xFFFFE1B8,
-      mute: 0xFFB08B6E,
-      line: 0xFF2E1A12,
-      field: 0xFF241109,
-      accent: [0xFFFF9B3D, 0xFFD9481A],
-      third: [0xFFFFE1B8, 0xFFFF9B3D],
-      amber: [0xFFFFD08A, 0xFFFF9B3D],
+      bg: 0xFF121212,
+      surface: 0xFF1C1C1E,
+      ink: 0xFFF5F5F5,
+      mute: 0xFFADADB2,
+      line: 0xFF2E2E31,
+      field: 0xFF27272A,
+      accent: [0xFFFFC2AD, 0xFFFF9C80],
+      red: [0xFFFF9C9C, 0xFFFF7A7A],
+      green: [0xFF9BE3B6, 0xFF6FD39A],
+      amber: [0xFFFFD99A, 0xFFF2BC52],
     ),
   ),
 ];
 
+/// Your themes (from Settings, kept in the vault); set by [lcSetCustomThemes].
+List<LcTheme> _custom = const [];
+String _customKey = '';
+
+/// Every theme: 'app', the four built in, then yours.
+List<LcTheme> get lcThemes => [const LcTheme('app', 'Same as app', 'مثل التطبيق', null), ...lcBuiltInThemes, ..._custom];
+
+/// Loads your themes from their JSON definitions (bad ones are skipped).
+void lcSetCustomThemes(List<String> definitions) {
+  final key = definitions.join('\u0000');
+  if (key == _customKey) return;
+  _customKey = key;
+  _custom = [
+    for (final d in definitions)
+      if (lcParseTheme(d) case (final LcTheme theme, _)) theme,
+  ];
+}
+
 /// Theme ids of earlier versions, mapped to their closest look today.
-const _legacyThemes = {'light': 'paper', 'sepia': 'linen', 'solarized': 'sunrise', 'dark': 'graphite', 'dracula': 'midnight', 'nord': 'midnight'};
+const _legacyThemes = {
+  'paper': 'light', 'sky': 'light', 'studio': 'light', 'sepia': 'softlight', //
+  'linen': 'softlight', 'sunrise': 'softlight', 'tide': 'softlight', 'sage': 'softlight', 'fern': 'softlight', 'solarized': 'softlight',
+  'graphite': 'softdark', 'nord': 'softdark', 'midnight': 'dark', 'ember': 'dark', 'dracula': 'dark',
+};
 
 LcTheme lcThemeById(String id) {
   final key = _legacyThemes[id] ?? id;
   return lcThemes.where((t) => t.id == key).firstOrNull ?? lcThemes.first;
+}
+
+/// The rules for a theme's JSON, to give an AI (or follow by hand).
+const lcThemeRules = r"""Write a LearnCraft theme as one JSON object, and nothing else:
+
+{
+  "id": "ocean",            // lowercase letters, digits and dashes; unique
+  "name": "Ocean",          // shown in Settings
+  "dark": false,            // true for a dark theme
+  "background": "#F4F7FA",  // behind everything
+  "surface": "#FFFFFF",     // cards, the page, menus
+  "text": "#0D1B2A",        // main text
+  "muted": "#46525E",       // secondary text: dates, counts, hints
+  "line": "#D9E1E8",        // borders and dividers
+  "field": "#E8EEF3",       // text boxes, chips, the selected row
+  "accent": "#1F6FB2"       // buttons, links, highlights
+}
+
+Rules:
+- Colours are 6-digit hex like "#1F6FB2".
+- Text must be very readable: "text" needs a contrast of at least 7:1 against
+  "background", "surface" and "field" (dark text on light, or light on dark).
+- "muted" needs at least 4.5:1 against "background", "surface" and "field".
+- "line" and "field" should differ slightly from "surface" so cards and boxes show.
+- For a dark theme set "dark": true, use dark background/surface/field and light text.
+- "accent" must stand out on "surface" (at least 3:1).
+- Do not add other keys. Do not write comments in the JSON.""";
+
+Color? _hex(Object? v) {
+  final s = '$v'.trim();
+  final m = RegExp(r'^#([0-9a-fA-F]{6})$').firstMatch(s);
+  return m == null ? null : Color(0xFF000000 | int.parse(m[1]!, radix: 16));
+}
+
+/// Reads a theme from JSON. Returns the theme (or null) and what is wrong
+/// with it (empty when it is fine).
+(LcTheme?, List<String>) lcParseTheme(String text) {
+  Object? j;
+  try {
+    j = jsonDecode(text);
+  } catch (_) {
+    return (null, ['It is not valid JSON (check commas and quotes; no comments).']);
+  }
+  if (j is! Map) return (null, ['It should be one JSON object { … }.']);
+  final problems = <String>[];
+  final id = '${j['id'] ?? ''}'.trim();
+  final name = '${j['name'] ?? ''}'.trim();
+  if (!RegExp(r'^[a-z0-9][a-z0-9-]{0,39}$').hasMatch(id)) problems.add('"id": lowercase letters, digits and dashes.');
+  if ([...lcBuiltInThemes.map((t) => t.id), 'app', ..._legacyThemes.keys].contains(id)) problems.add('"id": "$id" is a built-in theme; pick another.');
+  if (name.isEmpty) problems.add('"name" is missing.');
+  final colors = <String, Color>{};
+  for (final k in ['background', 'surface', 'text', 'muted', 'line', 'field', 'accent']) {
+    final c = _hex(j[k]);
+    if (c == null) {
+      problems.add('"$k" should be a colour like "#1F6FB2".');
+    } else {
+      colors[k] = c;
+    }
+  }
+  if (problems.isNotEmpty) return (null, problems);
+  String ratio(double r) => '${r.toStringAsFixed(1)}:1';
+  for (final on in ['background', 'surface', 'field']) {
+    final t = Palette.contrast(colors['text']!, colors[on]!);
+    if (t < 7) problems.add('"text" on "$on" is ${ratio(t)}; it needs 7:1.');
+    final m = Palette.contrast(colors['muted']!, colors[on]!);
+    if (m < 4.5) problems.add('"muted" on "$on" is ${ratio(m)}; it needs 4.5:1.');
+  }
+  final a = Palette.contrast(colors['accent']!, colors['surface']!);
+  if (a < 3) problems.add('"accent" on "surface" is ${ratio(a)}; it needs 3:1.');
+  if (problems.isNotEmpty) return (null, problems);
+  final dark = j['dark'] == true;
+  final accent = colors['accent']!;
+  final soft = Color.lerp(accent, dark ? Colors.black : Colors.white, .55)!;
+  final palette = Palette(
+    id: 'lc-$id',
+    brightness: dark ? Brightness.dark : Brightness.light,
+    ink: colors['text']!,
+    bg: colors['background']!,
+    surface: colors['surface']!,
+    mute: colors['muted']!,
+    line: colors['line']!,
+    field: colors['field']!,
+    g1: dark ? const [Color(0xFFFF9C9C), Color(0xFFFF7A7A)] : const [Color(0xFFFFA4A4), Color(0xFFE5484D)],
+    g2: [soft, accent],
+    g3: [soft, accent],
+    g4: dark ? const [Color(0xFF9BE3B6), Color(0xFF6FD39A)] : const [Color(0xFF9BE3B6), Color(0xFF2F9E5B)],
+    g5: dark ? const [Color(0xFFFFD99A), Color(0xFFF2BC52)] : const [Color(0xFFFFD99A), Color(0xFFE09A1B)],
+  ).guarded();
+  return (LcTheme(id, name, name, palette, custom: true, json: const JsonEncoder.withIndent('  ').convert(j)), const <String>[]);
 }
 
 /// Paints [child] in a notebook theme: palette and Material theme both, so

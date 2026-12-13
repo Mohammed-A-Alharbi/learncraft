@@ -71,7 +71,8 @@ void main() {
 
         // Every other view.
         final wide = size.width >= 1100;
-        Finder nav(String sidebar, String pill) => wide ? find.text(sidebar) : find.byTooltip(pill);
+        // Sidebar rows scrolled out of view still count: tapFirst scrolls to them.
+        Finder nav(String sidebar, String pill) => wide ? find.text(sidebar, skipOffstage: false) : find.byTooltip(pill);
         for (final (sidebar, pill) in [
           ('Open questions', 'Open questions'),
           ('Graph', 'Graph'),

@@ -24,6 +24,7 @@ import 'lc_track_view.dart' show LcQuestionList;
 import 'lc_markup.dart';
 import 'lc_models.dart';
 import 'lc_occlusion.dart';
+import 'plugins/lc_plugin_hear.dart' show LcHearPanel;
 import 'lc_package.dart' show lcPageMarkdown;
 import 'lc_sheets.dart';
 import 'lc_store.dart';
@@ -280,9 +281,7 @@ class _LcPageViewState extends State<LcPageView> {
   }
 
   String? _themeOf(LcPage page) {
-    final w = context.read<WorkspaceController>();
-    final track = w.lcTrack(page.track);
-    final id = (track?.theme.isNotEmpty ?? false) ? track!.theme : w.lcSettings.theme;
+    final id = context.read<WorkspaceController>().lcSettings.theme;
     return id == 'app' ? null : id;
   }
 
@@ -537,6 +536,7 @@ class _LcPageViewState extends State<LcPageView> {
       onHighlight: readOnly ? null : (h) => _editHighlight(page, h),
       scroll: _sideScroll,
       mate: lcPluginsFor(lc.workspace, track).any((x) => x.id == LcAiMatePlugin.pluginId),
+      hear: lcPluginsFor(lc.workspace, track).any((x) => x.id == 'hear'),
       // Its edits go through the same path as yours: one Ctrl+Z undoes them.
       onEdit: (d) {
         _changed(d);
@@ -1122,12 +1122,27 @@ class _ConnectionsState extends State<_Connections> {
 
 /// The page's side panel: connections, or its open questions, as tabs.
 class _SidePanel extends StatefulWidget {
-  const _SidePanel({required this.page, required this.doc, required this.edit, required this.onOpenPage, this.onHighlight, this.mate = false, this.onEdit, this.onInsert, this.scroll});
+  const _SidePanel({
+    required this.page,
+    required this.doc,
+    required this.edit,
+    required this.onOpenPage,
+    this.onHighlight,
+    this.mate = false,
+    this.hear = false,
+    this.onEdit,
+    this.onInsert,
+    this.scroll,
+  });
   final LcPage page;
   final ScrollController? scroll;
 
   /// The space has AI mate: its tab shows.
   final bool mate;
+
+  /// The space has Hear it said: its tab shows (read-only too: listening
+  /// changes nothing).
+  final bool hear;
   final ValueChanged<LcPageDoc>? onEdit;
   final ValueChanged<List<LcBlock>>? onInsert;
   final LcPageDoc doc;
@@ -1187,10 +1202,15 @@ class _SidePanelState extends State<_SidePanel> {
           tab(0, LcIcons.graph, t('Connections')),
           tab(1, LcIcons.quiz, t('Questions'), badge: open),
           if (widget.mate && widget.edit) tab(2, Icons.smart_toy_outlined, t('AI mate')),
+          if (widget.hear) tab(3, Icons.hearing_rounded, t('Hear')),
         ],
       ),
     );
-    final mate = _tab == 2 && widget.mate && widget.edit ? LcMatePanel(page: widget.page, doc: widget.doc, onEdit: (d) => widget.onEdit?.call(d), onInsert: (b) => widget.onInsert?.call(b)) : null;
+    final mate = _tab == 2 && widget.mate && widget.edit
+        ? LcMatePanel(page: widget.page, doc: widget.doc, onEdit: (d) => widget.onEdit?.call(d), onInsert: (b) => widget.onInsert?.call(b))
+        : _tab == 3 && widget.hear
+        ? LcHearPanel(doc: widget.doc, onInsert: widget.edit ? widget.onInsert : null)
+        : null;
     final list = _tab == 0
         ? _Connections(page: widget.page, doc: widget.doc, onOpenPage: widget.onOpenPage, onHighlight: widget.onHighlight, showQuestions: false)
         : LcQuestionList(track: widget.page.track, page: widget.page.id, edit: widget.edit, onOpenPage: widget.onOpenPage, showResolved: true);
