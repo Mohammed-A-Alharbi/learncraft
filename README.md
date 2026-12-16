@@ -23,23 +23,37 @@
 ## Why LearnCraft
 
 - **Your files, your folder.** Everything you write lives in a *vault*: an ordinary folder of readable JSON files. Back it up, put it in OneDrive, Dropbox, iCloud Drive or Syncthing, or keep it under git. No account, no server, no lock-in.
-- **Built for learning, not just notes.** Organise a course or a book as a *space* of *modules* and *pages*. Rate how well you know each page, keep *open questions*, attach *sources* (PDFs, links, videos) and highlight them.
+- **Built for learning, not just notes.** Organise a course or a book as a *space* of *modules* and *pages*. Rate how well you know each page, keep *open questions*, attach *sources* (PDFs, links, videos, files) and highlight them.
 - **Linked thinking.** Link pages with `[[Page title]]`, tag with `#tags`, see backlinks beside every page and the whole web of ideas in the graph.
 - **A block editor that stays out of the way.** Headings, lists, callouts, tables, LaTeX math, code with highlighting, images, files, voice notes. Type `/` for everything, or use Markdown shortcuts.
-- **Plugins.** Add block types for your subject (claim-evidence-reasoning, Feynman explanations, function plots, vocabulary drills, interactive HTML), or describe your own in JSON with no code.
+- **Canvas.** An endless board in any space for drawing, shapes, sticky notes, text and arrows, with your pages placed on it as cards. Arrows stay tied to what they connect; paste or drop pictures; copy items between canvases; undo, pan and zoom.
+- **A Library you can sort.** See every space and page as cards or as a table with a Type column. Sort, hide and add columns, drag headers to reorder them and drag their edges to resize.
+- **A sidebar that stays tidy.** A folding tree of spaces, modules, pages, sources and questions, with *Collapse all*. Group spaces by status (Planned, Active, Paused, Done, Archived), headings, dividers and tags; drag pages and spaces to move them; give each space one of about 2,000 icons.
+- **Themes that read well.** Four built-in themes (Light, Soft light, Soft dark, Dark) with strong text contrast, or your own from a short JSON file that is checked for contrast.
+- **Plugins.** Add block types for your subject (claim-evidence-reasoning, Feynman explanations, function plots, vocabulary drills, interactive HTML, *Hear it said* for hearing words spoken in real video clips), or describe your own in JSON with no code.
 - **Works everywhere.** Windows, macOS, Linux, Android, iPad and iPhone, and the web. Right-click, long-press and the keyboard all do what you expect.
 - **Right to left.** Arabic pages render right-to-left; the interface is available in English and Arabic.
 
 <table>
   <tr>
+    <td><img src="docs/screenshots/desktop-light-canvas.png" alt="A canvas with page cards tied by arrows, a sticky note and a shape"></td>
+    <td><img src="docs/screenshots/desktop-light-library-table.png" alt="The Library as a table of spaces and pages with Type, Space, Status and Tags columns"></td>
+  </tr>
+  <tr>
     <td><img src="docs/screenshots/desktop-light-space.png" alt="A space with modules and pages"></td>
-    <td><img src="docs/screenshots/desktop-dark-home.png" alt="The library in the dark theme"></td>
+    <td><img src="docs/screenshots/desktop-dark-canvas.png" alt="The canvas in the dark theme"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/desktop-light-sources.png" alt="A space's sources: a course link, a book and a PDF"></td>
+    <td><img src="docs/screenshots/desktop-light-space-icon.png" alt="Choosing an icon for a space"></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/tablet-page.png" alt="LearnCraft on a tablet"></td>
     <td align="center"><img src="docs/screenshots/phone-space.png" alt="LearnCraft on a phone" width="260"></td>
   </tr>
 </table>
+
+More screenshots are in [docs/screenshots](docs/screenshots). They are rendered by a test with the app's real fonts (`LC_SHOTS=1 flutter test test/screens --update-goldens`), so they always match the current build.
 
 ## Install
 
